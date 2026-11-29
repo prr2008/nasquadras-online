@@ -361,7 +361,7 @@ export function talkPage({ origin, home = '/' }) {
   });
 }
 
-export function articlePage({ a, origin, admin = false, related = [], home = '/', support = null }) {
+export function articlePage({ a, origin, admin = false, related = [], home = '/', support = null, coverSize = null }) {
   const draft = a.status !== 'published';
   const when = a.published_at ? fmtDate(a.published_at) : 'Rascunho';
   const updated = a.published_at && a.updated_at - a.published_at > 60 * 60 * 1000
@@ -391,7 +391,7 @@ export function articlePage({ a, origin, admin = false, related = [], home = '/'
       <h1 class="article-title">${esc(a.title)}</h1>
       ${a.summary ? `<p class="lede">${esc(a.summary)}</p>` : ''}
       <p class="byline">Por <strong>Pedro Rodrigues</strong> · ${esc(when)}${updated} · ${readingMinutes(a.body_html)} min de leitura</p>
-      ${a.cover_key ? `<img class="article-cover" src="/m/${esc(a.cover_key)}" alt="">` : ''}
+      ${a.cover_key ? `<img class="article-cover" src="/m/${esc(a.cover_key)}" alt=""${coverSize ? ` width="${coverSize.width}" height="${coverSize.height}"` : ''} fetchpriority="high">` : ''}
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}
       <div class="article-body prose">${a.body_html}</div>
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}

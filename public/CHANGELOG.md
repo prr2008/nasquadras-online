@@ -2,6 +2,14 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.35 — 29/11/2026
+
+- **Página do blog não "pula" mais ao carregar** (melhora o CLS do Core Web Vitals, apontado pela Cloudflare):
+  - A foto de capa já nasce com largura e altura reservadas: o app lê as dimensões do arquivo e guarda para as próximas vezes.
+  - O lugar do botão "Mais opções" da barra de compartilhar já vem reservado.
+- **Endereço único para leitores:** quem abrir uma página do site pelo endereço do app sem estar logado é levado para o nasquadras.online.
+- **Suas visitas pelo app saem da audiência:** as páginas abertas pelo app.nasquadras.online (você conferindo, editando ou escolhendo capa) não entram mais no Cloudflare Web Analytics.
+
 ## 1.34 — 23/11/2026
 
 - Os botões de compartilhar viraram **ícones redondos** com o símbolo de cada plataforma (X, Threads, Facebook, e-mail, link e compartilhamento do celular). Passando o mouse, aparece o nome; ao copiar o link, o ícone fica verde e aparece "Link copiado".

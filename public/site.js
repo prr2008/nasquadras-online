@@ -107,7 +107,11 @@ document.addEventListener('click', async (e) => {
 })();
 
 // Barra "Compartilhar" (blog e coberturas): copiar link e compartilhamento do celular.
-document.querySelectorAll('.share-more').forEach((b) => { if (navigator.share) b.hidden = false; });
+// O lugar do botão "Mais opções" já vem reservado (invisível), para a fileira
+// de ícones não se mexer quando ele aparece.
+document.querySelectorAll('.share-more').forEach((b) => {
+  if (navigator.share) { b.classList.add('on'); b.removeAttribute('tabindex'); b.removeAttribute('aria-hidden'); }
+});
 document.addEventListener('click', async (e) => {
   const bar = e.target.closest('.share');
   if (!bar) return;

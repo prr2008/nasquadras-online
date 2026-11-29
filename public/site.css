@@ -132,7 +132,7 @@ img, video { max-width: 100%; display: block; }
 .article { max-width: 700px; margin: 0 auto; }
 .article-title { font-family: var(--display); font-size: 44px; line-height: 1.05; text-transform: none; margin: 6px 0 12px; }
 .byline { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
-.article-cover { width: 100%; border-radius: 14px; margin: 0 0 22px; }
+.article-cover { width: 100%; height: auto; border-radius: 14px; margin: 0 0 22px; }
 .prose { font-size: 18px; line-height: 1.7; }
 .prose h2 { font-family: var(--display); font-size: 30px; line-height: 1.1; margin: 1.6em 0 .4em; }
 .prose h3 { font-size: 21px; margin: 1.4em 0 .4em; }
@@ -350,3 +350,4 @@ img, video { max-width: 100%; display: block; }
 .share-btn.done { border-color: #3ecf8e; color: #3ecf8e; }
 .share-status { color: #3ecf8e; font-size: 13px; font-weight: 600; }
 .game-side .share { margin: 14px 0 0; }
+.share-more:not(.on) { visibility: hidden; }

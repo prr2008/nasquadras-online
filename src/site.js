@@ -321,7 +321,7 @@ export function shareBar({ url, title, text = '' }) {
     <span class="share-label">Compartilhar</span>
     ${links.map(([k, label, href]) => `<a class="share-btn share-${k}" href="${esc(href)}" aria-label="${label}" title="${label}"${k === 'email' ? '' : ' target="_blank" rel="noopener"'}>${SHARE_ICONS[k]}</a>`).join('')}
     <button type="button" class="share-btn share-copy" aria-label="Copiar link" title="Copiar link">${SHARE_ICONS.link}</button>
-    <button type="button" class="share-btn share-more" aria-label="Mais opções de compartilhamento" title="Mais opções" hidden>${SHARE_ICONS.more}</button>
+    <button type="button" class="share-btn share-more" aria-label="Mais opções de compartilhamento" title="Mais opções" tabindex="-1" aria-hidden="true">${SHARE_ICONS.more}</button>
     <span class="share-status" role="status" aria-live="polite"></span>
   </div>`;
 }

@@ -23,6 +23,7 @@ import * as linkpreview from './linkpreview.js';
 import * as podcast from './podcast.js';
 import * as briefing from './briefing.js';
 import * as alexa from './alexa.js';
+import { imageSize } from './imagesize.js';
 import { applyMentions, compose, getMentions, saveMentions } from './compose.js';
 
 const MAX_UPLOAD = 100 * 1024 * 1024; // limite de corpo de requisição dos Workers
@@ -590,6 +591,20 @@ const SITE_HOSTS = new Set(['nasquadras.online']);
 const isSiteHost = (url) => SITE_HOSTS.has(url.hostname);
 /** No domínio principal o início é "/"; nos outros endereços "/" é o app e o site fica em "/inicio". */
 const homeOf = (url) => (isSiteHost(url) ? '/' : '/inicio');
+
+/** Páginas do site público que também abrem pelo endereço do app. */
+const SITE_PATHS = /^\/(c|inicio|blog|coluna|zona-de-conforto|podcast|sobre|apoie|conversar|privacidade|termos|resultados)(\/|$)/;
+
+/**
+ * Páginas abertas pelo endereço do app (o autor conferindo o site) não entram
+ * na medição de audiência: tira o script do Cloudflare Web Analytics.
+ */
+function withoutAnalytics(url, res) {
+  if (isSiteHost(url) || !res || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+  return new HTMLRewriter()
+    .on('script[src*="cloudflareinsights.com"]', { element: (el) => el.remove() })
+    .transform(res);
+}
 /** Endereço oficial usado em links de compartilhamento, RSS e sitemap. */
 const canonical = (env, url) => (env.SITE_URL || url.origin).replace(/\/$/, '');
 
@@ -642,7 +657,8 @@ async function handleMainSite(request, env, url) {
     const a = await blog.getArticleBySlug(env, art[1], { includeDrafts: admin });
     if (!a) return html(site.notFoundPage({ home }), 404);
     const related = (await blog.listPublished(env, { category: a.category, limit: 4 })).filter((x) => x.id !== a.id).slice(0, 3);
-    return html(pages.articlePage({ a, origin, admin, related, home, support: supportInfo(env) }));
+    const coverSize = await imageSize(env, a.cover_key);
+    return html(pages.articlePage({ a, origin, admin, related, home, support: supportInfo(env), coverSize }));
   }
 
   if (p === '/coluna') {
@@ -784,13 +800,20 @@ export default {
       if (url.hostname === 'www.nasquadras.online') {
         return Response.redirect(`https://nasquadras.online${url.pathname}${url.search}`, 301);
       }
-      if (url.pathname === '/c' || url.pathname.startsWith('/c/')) return await handleSite(request, env, url);
+      // Páginas públicas abertas pelo endereço do app: quem não está logado vai
+      // para o nasquadras.online (um endereço só para leitores e buscadores).
+      if (!isSiteHost(url) && (request.method === 'GET' || request.method === 'HEAD') && SITE_PATHS.test(url.pathname)
+        && !(await isLoggedIn(request, env))) {
+        const path = url.pathname.replace(/\/+$/, '') === '/inicio' ? '/' : url.pathname;
+        return Response.redirect(`${(env.SITE_URL || 'https://nasquadras.online').replace(/\/$/, '')}${path}${url.search}`, 301);
+      }
+      if (url.pathname === '/c' || url.pathname.startsWith('/c/')) return withoutAnalytics(url, await handleSite(request, env, url));
       // No domínio do site, o app fica no endereço próprio dele.
       if (isSiteHost(url) && url.pathname === '/app') return Response.redirect('https://app.nasquadras.online/', 302);
       if (url.pathname === '/app') return env.ASSETS.fetch(new Request(new URL('/', url), request));
       if (request.method === 'GET' && !url.pathname.startsWith('/api/')) {
         const page = await handleMainSite(request, env, url);
-        if (page) return page;
+        if (page) return withoutAnalytics(url, page);
       }
       if (url.pathname.startsWith('/api/public/')) return await handlePublicApi(request, env, url);
       if (url.pathname.startsWith('/api/')) return await handleApi(request, env, url);
