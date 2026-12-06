@@ -41,6 +41,7 @@
 
     <nav class="app-tabs" aria-label="Seções do app">
       <a href="#ao-vivo" data-view="live">Ao vivo</a>
+      <a href="#coberturas" data-view="cov">Coberturas</a>
       <a href="#blog" data-view="blog">Blog</a>
       <a href="#coluna" data-view="coluna">Coluna</a>
       <a href="#zona" data-view="zona">Zona</a>
@@ -378,6 +379,63 @@
     </section>
 
     <!-- COLUNA (links das colunas publicadas no JB) -->
+    <section id="view-cov" class="view" hidden>
+      <div id="cov-list-box">
+        <div class="view-head"><h2>Coberturas</h2></div>
+        <p class="pod-info">Toque numa cobertura para mudar título e placar, escolher a capa, corrigir ou apagar posts.</p>
+        <ul id="cov-list" class="cov-list"></ul>
+      </div>
+
+      <div id="cov-edit" hidden>
+        <div class="view-head">
+          <a href="#coberturas" class="ghost small cov-back">← Coberturas</a>
+          <a id="cov-open" class="ghost small" href="#" target="_blank" rel="noopener">Ver página ↗</a>
+        </div>
+        <p id="cov-live-note" class="cov-note" hidden>Esta cobertura está em andamento no Ao vivo.</p>
+
+        <form id="cov-form" class="doc-form cov-form" autocomplete="off">
+          <h3>Dados do jogo</h3>
+          <label>Título<input id="cov-title" maxlength="120" required></label>
+          <div class="cov-teams">
+            <label>Time (esquerda)<input id="cov-home" maxlength="60"></label>
+            <label class="cov-pts">Pontos<input id="cov-home-score" type="number" inputmode="numeric" min="0" max="999"></label>
+            <label>Time (direita)<input id="cov-away" maxlength="60"></label>
+            <label class="cov-pts">Pontos<input id="cov-away-score" type="number" inputmode="numeric" min="0" max="999"></label>
+          </div>
+          <div class="row-2">
+            <label>Período
+              <select id="cov-period">
+                <option value="">—</option>
+                <option value="1Q">1º quarto</option><option value="2Q">2º quarto</option><option value="INT">Intervalo</option>
+                <option value="3Q">3º quarto</option><option value="4Q">4º quarto</option><option value="OT">Prorrogação</option>
+                <option value="FINAL">Final</option>
+              </select>
+            </label>
+            <label>Situação
+              <select id="cov-status"><option value="live">Ao vivo</option><option value="ended">Encerrada</option></select>
+            </label>
+          </div>
+          <button type="submit" class="primary">Salvar dados do jogo</button>
+        </form>
+
+        <section class="cov-block">
+          <h3>Capa <small>(toque numa foto para usar como capa)</small></h3>
+          <div id="cov-photos" class="cov-photos"></div>
+        </section>
+
+        <section class="cov-block">
+          <h3>Posts <small>(as mudanças valem só para o site; nas redes o post continua como foi publicado)</small></h3>
+          <div id="cov-posts" class="cov-posts"></div>
+        </section>
+
+        <section class="cov-block cov-danger">
+          <h3>Apagar cobertura</h3>
+          <p>Remove a página e todos os posts dela do site. Os posts nas redes sociais não são apagados.</p>
+          <button id="cov-delete" type="button" class="danger">Apagar esta cobertura</button>
+        </section>
+      </div>
+    </section>
+
     <section id="view-podcast" class="view" hidden>
       <div class="view-head"><h2>Podcast</h2><button id="pod-sync" type="button" class="ghost small">↻ Atualizar agora</button></div>
       <p id="pod-info" class="pod-info"></p>
@@ -436,7 +494,7 @@
     </section>
 
     <footer class="foot">
-      <button id="changelog-open" type="button" class="link small">Novidades · v1.35</button>
+      <button id="changelog-open" type="button" class="link small">Novidades · v1.36</button>
       <button id="logout" type="button" class="link small">Sair</button>
     </footer>
   </main>

@@ -8,7 +8,7 @@ const siteOrigin = () => (location.hostname === 'app.nasquadras.online' ? 'https
 // ---------- Navegação entre Ao vivo / Blog / Páginas ----------
 
 function show(view) {
-  for (const v of ['live', 'blog', 'coluna', 'zona', 'podcast', 'pages']) $(`#view-${v}`).hidden = v !== view;
+  for (const v of ['live', 'cov', 'blog', 'coluna', 'zona', 'podcast', 'pages']) $(`#view-${v}`).hidden = v !== view;
   document.querySelectorAll('.app-tabs a[data-view]').forEach((a) => a.classList.toggle('on', a.dataset.view === view));
 }
 
@@ -18,6 +18,11 @@ async function route() {
   const [section, arg] = path.split('/');
   if (qs) handleReturn(new URLSearchParams(qs), section);
   try {
+    if (section === 'coberturas') {
+      show('cov');
+      if (arg) return openCoverage(decodeURIComponent(arg));
+      return listCoverages();
+    }
     if (section === 'blog') {
       show('blog');
       if (arg === 'novo') return openArticle(null);
@@ -1093,4 +1098,149 @@ $('#pod-list').addEventListener('click', async (ev) => {
     NQ().toast(err.message, 6000);
     btn.disabled = false;
   }
+});
+
+
+// ---------- Coberturas: lista e edição ----------
+
+const PERIOD_TXT = { '1Q': '1º quarto', '2Q': '2º quarto', INT: 'Intervalo', '3Q': '3º quarto', '4Q': '4º quarto', OT: 'Prorrogação', FINAL: 'Final' };
+let covState = null; // { game, posts, active }
+
+async function listCoverages() {
+  const esc = NQ().esc;
+  $('#cov-list-box').hidden = false;
+  $('#cov-edit').hidden = true;
+  const { games, active } = await NQ().api('/api/site/games');
+  $('#cov-list').innerHTML = games.map((g) => {
+    const live = g.status === 'live' && g.period !== 'FINAL';
+    const score = g.home && g.away ? `${esc(g.home)} ${g.home_score ?? 0} x ${g.away_score ?? 0} ${esc(g.away)}` : '';
+    return `<li><a href="#coberturas/${encodeURIComponent(g.slug)}">
+      ${g.cover_key ? `<img src="/m/${esc(g.cover_key)}" alt="" loading="lazy">` : '<span class="cov-ph" aria-hidden="true">🏀</span>'}
+      <span class="info">
+        <strong>${esc(g.title)}</strong>
+        <span class="meta">${fmtDate(g.started_at)} · ${g.n_posts} post${g.n_posts === 1 ? '' : 's'}${score ? ` · ${score}` : ''}</span>
+        ${live ? `<span class="pill live">${g.slug === active ? 'Em andamento' : 'Ao vivo'}</span>` : '<span class="pill">Encerrada</span>'}
+      </span></a></li>`;
+  }).join('') || '<li class="empty-item">Nenhuma cobertura ainda.</li>';
+}
+
+async function openCoverage(slug) {
+  $('#cov-list-box').hidden = true;
+  $('#cov-edit').hidden = false;
+  covState = await NQ().api(`/api/site/game/${encodeURIComponent(slug)}`);
+  renderCoverage();
+  window.scrollTo(0, 0);
+}
+
+function renderCoverage() {
+  const esc = NQ().esc;
+  const { game: g, posts, active } = covState;
+  $('#cov-open').href = `${siteOrigin()}/c/${g.slug}`;
+  $('#cov-live-note').hidden = !active;
+  $('#cov-title').value = g.title || '';
+  $('#cov-home').value = g.home || '';
+  $('#cov-away').value = g.away || '';
+  $('#cov-home-score').value = g.home_score ?? '';
+  $('#cov-away-score').value = g.away_score ?? '';
+  $('#cov-period').value = g.period || '';
+  $('#cov-status').value = g.status === 'live' ? 'live' : 'ended';
+
+  const photos = posts.slice().reverse().flatMap((p) => p.media.filter((m) => m.kind === 'image'));
+  $('#cov-photos').innerHTML = photos.map((m) => `
+    <button type="button" class="cov-photo${m.key === g.cover_key ? ' on' : ''}" data-key="${esc(m.key)}" aria-pressed="${m.key === g.cover_key}" aria-label="${m.key === g.cover_key ? 'Capa atual' : 'Usar como capa'}">
+      <img src="/m/${esc(m.key)}" alt="${esc(m.alt || '')}" loading="lazy">
+      ${m.key === g.cover_key ? '<span class="badge">Capa ✓</span>' : ''}
+    </button>`).join('') || '<p class="pod-info">Esta cobertura não tem fotos.</p>';
+
+  $('#cov-posts').innerHTML = posts.map((p) => `
+    <article class="cov-post" data-id="${p.id}">
+      <header><strong>${new Date(p.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</strong>${p.score ? ` <span class="meta">${esc(p.score)}</span>` : ''}</header>
+      <textarea rows="${Math.min(10, Math.max(3, (p.text.match(/\n/g) || []).length + 2))}" aria-label="Texto do post">${esc(p.text)}</textarea>
+      ${p.media.length ? `<div class="cov-post-media">${p.media.map((m) => `
+        <label class="cov-thumb" title="Desmarque para tirar do post">
+          ${m.kind === 'video' ? '<span class="vid">▶ vídeo</span>' : `<img src="/m/${esc(m.key)}" alt="" loading="lazy">`}
+          <span class="keep"><input type="checkbox" checked data-key="${esc(m.key)}"> fica</span>
+        </label>`).join('')}</div>` : ''}
+      <div class="cov-post-actions">
+        <button type="button" class="primary small-btn" data-act="save" disabled>Salvar post</button>
+        <button type="button" class="ghost small danger-text" data-act="delete">Apagar post</button>
+      </div>
+    </article>`).join('') || '<p class="pod-info">Nenhum post.</p>';
+}
+
+$('#cov-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = ev.submitter || ev.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    const { game } = await NQ().api(`/api/site/game/${encodeURIComponent(covState.game.slug)}`, {
+      title: $('#cov-title').value,
+      home: $('#cov-home').value,
+      away: $('#cov-away').value,
+      home_score: $('#cov-home-score').value,
+      away_score: $('#cov-away-score').value,
+      period: $('#cov-period').value,
+      status: $('#cov-status').value,
+    }, 'PUT');
+    covState.game = game;
+    NQ().toast('Dados do jogo salvos. A página da cobertura já mostra a mudança.');
+  } catch (err) { NQ().toast(err.message); } finally { btn.disabled = false; }
+});
+
+$('#cov-photos').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('.cov-photo');
+  if (!b || b.classList.contains('on')) return;
+  try {
+    await NQ().api(`/api/site/game/${encodeURIComponent(covState.game.slug)}/cover`, { key: b.dataset.key }, 'PUT');
+    covState.game.cover_key = b.dataset.key;
+    renderCoverage();
+    NQ().toast('Capa trocada. Ela aparece na página e nos links compartilhados.');
+  } catch (err) { NQ().toast(err.message); }
+});
+
+// Post: habilita "Salvar" quando algo mudou.
+$('#cov-posts').addEventListener('input', (ev) => {
+  const card = ev.target.closest('.cov-post');
+  if (card) card.querySelector('[data-act=save]').disabled = false;
+});
+$('#cov-posts').addEventListener('change', (ev) => {
+  const card = ev.target.closest('.cov-post');
+  if (!card) return;
+  card.querySelector('[data-act=save]').disabled = false;
+  const lbl = ev.target.closest('.cov-thumb');
+  if (lbl) lbl.classList.toggle('off', !ev.target.checked);
+});
+$('#cov-posts').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('button[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.cov-post');
+  const id = Number(card.dataset.id);
+  if (btn.dataset.act === 'delete') {
+    if (!confirm('Apagar este post do site? Nas redes sociais ele continua publicado.')) return;
+    try {
+      await NQ().api(`/api/site/post/${id}`, undefined, 'DELETE');
+      await openCoverage(covState.game.slug);
+      NQ().toast('Post apagado do site.');
+    } catch (err) { NQ().toast(err.message); }
+    return;
+  }
+  if (btn.dataset.act === 'save') {
+    btn.disabled = true;
+    const keep = [...card.querySelectorAll('.cov-thumb input')].filter((i) => i.checked).map((i) => i.dataset.key);
+    try {
+      await NQ().api(`/api/site/post/${id}`, { text: card.querySelector('textarea').value, keep }, 'PUT');
+      await openCoverage(covState.game.slug);
+      NQ().toast('Post salvo. Vale só para o site.');
+    } catch (err) { btn.disabled = false; NQ().toast(err.message); }
+  }
+});
+
+$('#cov-delete').addEventListener('click', async () => {
+  const g = covState.game;
+  if (!confirm(`Apagar a cobertura "${g.title}" e todos os ${covState.posts.length} posts dela do site?\n\nIsso não pode ser desfeito. Os posts nas redes sociais continuam publicados.`)) return;
+  try {
+    await NQ().api(`/api/site/game/${encodeURIComponent(g.slug)}`, undefined, 'DELETE');
+    NQ().toast('Cobertura apagada do site.');
+    location.hash = '#coberturas';
+  } catch (err) { NQ().toast(err.message); }
 });

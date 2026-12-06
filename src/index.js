@@ -501,6 +501,33 @@ async function handleApi(request, env, url) {
       const pg = pathname.match(/^\/api\/pages\/([a-z-]+)$/);
       if (pg && method === 'PUT') return json(await blog.savePage(env, pg[1], await body(request)));
 
+      // Aba "Coberturas" do app: lista, edição e exclusão.
+      if (pathname === '/api/site/games' && method === 'GET') {
+        return json({ games: await site.listGames(env, 200), active: (await coverage.get(env)).slug || null });
+      }
+      const gm = pathname.match(/^\/api\/site\/game\/([a-z0-9-]+)$/);
+      if (gm && method === 'GET') {
+        const g = await site.getGame(env, gm[1]);
+        if (!g) return fail('Cobertura não encontrada.', 404);
+        const cov = await coverage.get(env);
+        return json({ game: g, posts: await site.getPosts(env, gm[1]), active: cov.active && cov.slug === gm[1] });
+      }
+      if (gm && method === 'PUT') {
+        const g = await site.updateGame(env, gm[1], await body(request));
+        return g ? json({ game: g }) : fail('Cobertura não encontrada.', 404);
+      }
+      if (gm && method === 'DELETE') {
+        const cov = await coverage.get(env);
+        if (cov.active && cov.slug === gm[1]) return fail('Esta cobertura está em andamento. Encerre a cobertura no Ao vivo antes de apagar.', 409);
+        return (await site.deleteGame(env, gm[1])) ? json({ ok: true }) : fail('Cobertura não encontrada.', 404);
+      }
+      const pe = pathname.match(/^\/api\/site\/post\/(\d+)$/);
+      if (pe && method === 'PUT') {
+        try {
+          const post = await site.updatePost(env, Number(pe[1]), await body(request));
+          return post ? json({ post }) : fail('Post não encontrado.', 404);
+        } catch (err) { return fail(err.message, 400); }
+      }
       const cov = pathname.match(/^\/api\/site\/game\/([a-z0-9-]+)\/cover$/);
       if (cov && method === 'PUT') {
         const { key } = await body(request);

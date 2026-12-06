@@ -118,8 +118,68 @@ export async function setCover(env, slug, key) {
 }
 
 export async function deletePost(env, id) {
+  const post = await env.DB.prepare('SELECT game_slug FROM posts WHERE id = ?').bind(id).first();
   const r = await env.DB.prepare('DELETE FROM posts WHERE id = ?').bind(id).run();
+  if (post) await fixCover(env, post.game_slug);
   return r.meta.changes > 0;
+}
+
+// ---------- Edição das coberturas (aba "Coberturas" do app) ----------
+
+const PERIODS = new Set(Object.keys(PERIOD_LABEL));
+
+/**
+ * Se a capa saiu da cobertura (post apagado ou foto tirada), usa a foto mais
+ * antiga que sobrou; sem fotos, fica sem capa.
+ */
+export async function fixCover(env, slug) {
+  const g = await env.DB.prepare('SELECT cover_key FROM games WHERE slug = ?').bind(slug).first();
+  if (!g) return;
+  const { results } = await env.DB.prepare('SELECT media FROM posts WHERE game_slug = ? ORDER BY id').bind(slug).all();
+  const images = results.flatMap((r) => parseMedia(r.media)).filter((m) => m.kind === 'image').map((m) => m.key);
+  if (g.cover_key && images.includes(g.cover_key)) return;
+  await env.DB.prepare('UPDATE games SET cover_key = ?, updated_at = ? WHERE slug = ?').bind(images[0] || null, Date.now(), slug).run();
+}
+
+/** Muda título, times, placar, período e situação. O endereço (slug) não muda, para não quebrar links. */
+export async function updateGame(env, slug, data = {}) {
+  const g = await env.DB.prepare('SELECT * FROM games WHERE slug = ?').bind(slug).first();
+  if (!g) return null;
+  const txt = (v, max, keep) => (v === undefined ? keep : String(v ?? '').trim().slice(0, max) || null);
+  const int = (v, keep) => (v === undefined ? keep : v === '' || v === null ? null : Math.max(0, Math.min(999, Math.round(Number(v)) || 0)));
+  const title = txt(data.title, 120, g.title) || g.title;
+  const period = data.period === undefined ? g.period : PERIODS.has(data.period) ? data.period : null;
+  const status = data.status === 'live' || data.status === 'ended' ? data.status : g.status;
+  await env.DB.prepare(
+    `UPDATE games SET title = ?, home = ?, away = ?, home_score = ?, away_score = ?, period = ?, status = ?, updated_at = ?
+     WHERE slug = ?`,
+  ).bind(title, txt(data.home, 60, g.home), txt(data.away, 60, g.away), int(data.home_score, g.home_score), int(data.away_score, g.away_score),
+    period, status, Date.now(), slug).run();
+  return getGame(env, slug);
+}
+
+/** Apaga a cobertura e todos os posts dela (as fotos saem na limpeza diária do armazenamento). */
+export async function deleteGame(env, slug) {
+  await env.DB.prepare('DELETE FROM posts WHERE game_slug = ?').bind(slug).run();
+  const r = await env.DB.prepare('DELETE FROM games WHERE slug = ?').bind(slug).run();
+  return r.meta.changes > 0;
+}
+
+/**
+ * Corrige o texto de um post do site e/ou tira fotos dele. `keep` é a lista
+ * das mídias que ficam (só pode tirar, nunca acrescentar). As redes sociais
+ * não mudam: lá o post já foi publicado.
+ */
+export async function updatePost(env, id, { text, keep } = {}) {
+  const post = await env.DB.prepare('SELECT * FROM posts WHERE id = ?').bind(id).first();
+  if (!post) return null;
+  const media = parseMedia(post.media);
+  const nextMedia = Array.isArray(keep) ? media.filter((m) => keep.includes(m.key)) : media;
+  const nextText = text === undefined ? post.text : String(text).slice(0, 5000);
+  if (!nextText.trim() && !nextMedia.length) throw new Error('O post ficaria vazio. Para tirar tudo, apague o post.');
+  await env.DB.prepare('UPDATE posts SET text = ?, media = ? WHERE id = ?').bind(nextText, JSON.stringify(nextMedia), id).run();
+  if (nextMedia.length !== media.length) await fixCover(env, post.game_slug);
+  return { ...post, text: nextText, media: nextMedia };
 }
 
 export async function listGames(env, limit = 60) {

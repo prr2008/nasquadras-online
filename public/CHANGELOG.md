@@ -2,6 +2,17 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.36 — 06/12/2026
+
+- **Nova aba Coberturas no app**, ao lado de Ao vivo. Lista todas as coberturas (com capa, data, número de posts e placar) e abre uma tela de edição para cada uma:
+  - **Dados do jogo:** título, times, placar, período e situação (ao vivo/encerrada). O endereço da página não muda, então os links já compartilhados continuam valendo.
+  - **Capa:** todas as fotos da cobertura numa grade grande. Um toque troca a capa, e a capa atual fica destacada.
+  - **Posts:** corrigir o texto, tirar uma foto ou vídeo do post ou apagar o post. As mudanças valem só para o site; nas redes o post continua como foi publicado.
+  - **Apagar cobertura:** remove a página e os posts do site, com confirmação. Não deixa apagar a cobertura que está em andamento.
+- Se a foto da capa sai da cobertura (post apagado ou foto retirada), a capa passa sozinha para outra foto.
+- No Ao vivo, o link "Página e capa" virou dois: **Página ↗** e **Editar cobertura**, que leva direto para a edição.
+- Com mais uma aba, a barra de abas do app rola para o lado em telas estreitas.
+
 ## 1.35 — 29/11/2026
 
 - **Página do blog não "pula" mais ao carregar** (melhora o CLS do Core Web Vitals, apontado pela Cloudflare):

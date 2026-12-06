@@ -171,3 +171,49 @@
 .pod-tag.warn { border-color: var(--warn, #f5b041); color: var(--warn, #f5b041); }
 .pod-hidden { opacity: .55; }
 .col-list .info .meta .pod-tag { margin-left: 4px; }
+
+/* ---------- Aba Coberturas ---------- */
+.cov-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.cov-list a { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: inherit; text-decoration: none; }
+.cov-list a:hover, .cov-list a:focus-visible { border-color: var(--accent); }
+.cov-list img, .cov-list .cov-ph { width: 76px; height: 57px; object-fit: cover; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; font-size: 24px; }
+.cov-list .info { display: grid; gap: 4px; min-width: 0; }
+.cov-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cov-list .meta { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cov-list .pill { justify-self: start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); max-width: none; }
+.cov-list .pill.live { background: rgba(255, 93, 108, .15); color: var(--bad); }
+.cov-list .empty-item { color: var(--muted); padding: 12px 0; }
+
+#cov-edit .view-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cov-back, #cov-open { text-decoration: none; }
+.cov-note { background: rgba(255, 194, 75, .12); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.cov-form, .cov-block { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 0 0 16px; background: var(--panel); }
+.cov-form h3, .cov-block h3 { margin: 0 0 12px; font-size: 17px; }
+.cov-block h3 small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 4px; }
+.cov-form input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; width: 100%; box-sizing: border-box; }
+.cov-teams { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px 12px; }
+.cov-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.cov-photo { position: relative; padding: 0; border: 3px solid transparent; border-radius: 12px; overflow: hidden; background: var(--panel-2); aspect-ratio: 1; }
+.cov-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cov-photo.on { border-color: var(--accent); }
+.cov-photo .badge { position: absolute; left: 6px; bottom: 6px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+.cov-photo:not(.on):hover, .cov-photo:not(.on):focus-visible { border-color: var(--muted); }
+.cov-posts { display: grid; gap: 12px; }
+.cov-post { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); display: grid; gap: 10px; }
+.cov-post header .meta { color: var(--muted); font-size: 13px; margin-left: 6px; }
+.cov-post textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; resize: vertical; }
+.cov-post-media { display: flex; flex-wrap: wrap; gap: 8px; }
+.cov-thumb { position: relative; width: 92px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.cov-thumb img, .cov-thumb .vid { width: 92px; height: 92px; object-fit: cover; border-radius: 10px; background: var(--panel-2); display: grid; place-items: center; }
+.cov-thumb.off img, .cov-thumb.off .vid { opacity: .3; filter: grayscale(1); }
+.cov-thumb .keep { display: flex; gap: 6px; align-items: center; }
+.cov-post-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.cov-post-actions .primary:disabled { opacity: .4; cursor: default; }
+.danger-text { color: var(--bad); }
+.cov-danger { border-color: rgba(255, 93, 108, .4); }
+.cov-danger p { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+button.danger { background: transparent; border: 1px solid var(--bad); border-radius: var(--radius); padding: 12px 16px; font-weight: 700; }
+/* Com 7 abas, a barra rola para o lado em telas estreitas. */
+.app-tabs { overflow-x: auto; scrollbar-width: none; }
+.app-tabs::-webkit-scrollbar { display: none; }
+.app-tabs a { flex: 1 0 auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }

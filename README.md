@@ -116,6 +116,7 @@ src/indexnow.js  aviso aos buscadores (IndexNow) do que mudou no site
 src/blog.js      blog e páginas fixas: banco D1 e limpeza do HTML do editor
 src/lnb.js       leitura dos dados de tempo real da LNB
 src/fiba.js      jogos e estatísticas ao vivo da FIBA (Liga Sul-Americana)
+src/site.js      páginas das coberturas e edição (aba Coberturas: dados do jogo, capa, posts, apagar)
 src/alexa.js     skill da Alexa (POST /alexa): verificação da assinatura da Amazon e respostas
 alexa/           modelo de conversa da skill (colar no JSON Editor do console da Alexa)
 src/briefing.js  resumo da noite anterior (NBB guardado no D1 + NBA pela ESPN): /resultados, /briefing.txt, /briefing.json
