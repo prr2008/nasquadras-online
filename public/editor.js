@@ -1119,7 +1119,7 @@ async function listCoverages() {
       <span class="info">
         <strong>${esc(g.title)}</strong>
         <span class="meta">${fmtDate(g.started_at)} · ${g.n_posts} post${g.n_posts === 1 ? '' : 's'}${score ? ` · ${score}` : ''}</span>
-        ${live ? `<span class="pill live">${g.slug === active ? 'Em andamento' : 'Ao vivo'}</span>` : '<span class="pill">Encerrada</span>'}
+        ${live ? `<span class="cov-pill live">${g.slug === active ? 'Em andamento' : 'Ao vivo'}</span>` : '<span class="cov-pill">Encerrada</span>'}
       </span></a></li>`;
   }).join('') || '<li class="empty-item">Nenhuma cobertura ainda.</li>';
 }
