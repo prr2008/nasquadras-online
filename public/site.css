@@ -283,6 +283,31 @@ img, video { max-width: 100%; display: block; }
 .block-head { gap: 12px; }
 .block-head a { white-space: nowrap; }
 
+/* ---------- Início: capa com os itens mais recentes ---------- */
+.cover { display: grid; gap: 14px; margin: 8px 0 20px; }
+.cover-main { display: grid; border-radius: 16px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.cover-main:hover, .cover-item:hover { border-color: var(--accent); }
+.cover-main img, .cover-main .cover-ph { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.cover-ph { display: grid; place-items: center; }
+.cover-ph .ball { width: 56px; height: 56px; opacity: .6; }
+.cover-body { display: grid; gap: 8px; padding: 16px 18px 20px; }
+.cover-body strong { font-family: var(--display); font-size: 32px; line-height: 1.02; text-transform: uppercase; }
+.cover-kind { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.cover-side { display: grid; gap: 10px; }
+.cover-item { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; padding: 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.cover-item img, .cover-item .cover-ph { width: 112px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.cover-item .cover-ph .ball { width: 28px; height: 28px; }
+.cover-item-body { display: grid; gap: 4px; min-width: 0; }
+.cover-item-body strong { font-size: 17px; line-height: 1.2; }
+.cover-item-body .card-score { color: var(--muted); font-size: 14px; }
+@media (min-width: 1000px) {
+  .cover { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px; align-items: stretch; margin-bottom: 28px; }
+  .cover-body strong { font-size: 44px; }
+  .cover-side { grid-template-rows: repeat(3, 1fr); }
+  .cover-item { grid-template-columns: 140px 1fr; }
+  .cover-item img, .cover-item .cover-ph { width: 140px; }
+}
+
 /* ---------- Podcast ---------- */
 .pod-head { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 8px; }
 .pod-show { width: 140px; height: 140px; flex: none; border-radius: 14px; object-fit: cover; }

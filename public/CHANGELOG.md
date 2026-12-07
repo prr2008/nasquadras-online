@@ -2,6 +2,12 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.37 — 06/12/2026
+
+- **Nova capa no Início do site:** logo abaixo da apresentação, o item mais recente do site aparece em destaque grande, com mais três itens recentes ao lado (no celular, abaixo). Entram na mesma fila, do mais novo para o mais antigo, coberturas, colunas, textos do blog e episódios do podcast; cada item mostra o tipo, a data e, nas coberturas, o placar.
+- A cobertura que está ao vivo continua com o destaque próprio no topo e não se repete na capa.
+- As seções Coberturas, Coluna, Blog e as caixas laterais continuam abaixo da capa, como antes.
+
 ## 1.36 — 06/12/2026
 
 - **Nova aba Coberturas no app**, ao lado de Ao vivo. Lista todas as coberturas (com capa, data, número de posts e placar) e abre uma tela de edição para cada uma:

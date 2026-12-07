@@ -663,10 +663,10 @@ async function handleMainSite(request, env, url) {
 
   if ((p === '/' && isSiteHost(url)) || p === '/inicio') {
     if (p === '/inicio' && isSiteHost(url)) return Response.redirect(`${url.origin}/`, 301);
-    const [games, articles, cols, eps, pods] = await Promise.all([site.listGames(env, 8), blog.listPublished(env, { limit: 6 }), coluna.list(env, 4), zona.list(env, 1), podcast.list(env, { limit: 1 }).catch(() => [])]);
+    const [games, articles, cols, eps, pods] = await Promise.all([site.listGames(env, 8), blog.listPublished(env, { limit: 6 }), coluna.list(env, 4), zona.list(env, 1), podcast.list(env, { limit: 3 }).catch(() => [])]);
     const live = games.find((g) => g.status === 'live' && g.period !== 'FINAL');
     const withLive = live ? await withLiveScore(live) : null;
-    return html(pages.homePage({ games: games.map((g) => (g === live ? withLive : g)), articles, origin, home, columns: cols, latestEpisode: eps[0] || null, latestPodcast: pods[0] || null, support: supportInfo(env) }));
+    return html(pages.homePage({ games: games.map((g) => (g === live ? withLive : g)), articles, origin, home, columns: cols, latestEpisode: eps[0] || null, latestPodcast: pods[0] || null, podcasts: pods, support: supportInfo(env) }));
   }
 
   if (p === '/blog') return html(pages.blogIndexPage({ articles: await blog.listPublished(env), origin, home }));

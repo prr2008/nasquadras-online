@@ -83,7 +83,62 @@ function featureColumn(columns) {
   </section>`;
 }
 
-export function homePage({ games, articles, origin, home = '/', columns = [], latestEpisode = null, support = null, latestPodcast = null }) {
+// ---------- Capa do Início: os itens mais recentes do site ----------
+
+/** Junta coberturas, colunas, textos do blog e episódios do podcast numa lista só,
+ *  do mais recente para o mais antigo. A cobertura ao vivo fica de fora (tem o próprio destaque). */
+export function latestItems({ games = [], columns = [], articles = [], podcasts = [], skip = null, limit = 4 }) {
+  const score = (g) => (g.home ? `${esc(g.home)} <b>${g.home_score ?? 0}</b> x <b>${g.away_score ?? 0}</b> ${esc(g.away)}` : '');
+  const items = [
+    ...games.filter((g) => g && g !== skip).map((g) => ({
+      kind: 'Cobertura', date: g.started_at, title: g.title, href: `/c/${g.slug}`,
+      img: g.cover_key ? `/m/${g.cover_key}` : '', score: score(g),
+      cta: `${g.n_posts ? `${g.n_posts} posts · ` : ''}Ver a cobertura →`,
+    })),
+    ...columns.map((c) => ({
+      kind: 'Coluna', date: c.published_at, title: c.title, href: c.url, external: true,
+      img: c.image_key ? `/m/${c.image_key}` : c.image_url || '', excerpt: c.summary || '',
+      cta: `Ler no ${c.source || 'Jornal do Brasil'} ↗`,
+    })),
+    ...articles.map((a) => ({
+      kind: a.category ? `Blog · ${a.category}` : 'Blog', date: a.published_at, title: a.title, href: `/blog/${a.slug}`,
+      img: a.cover_key ? `/m/${a.cover_key}` : '', excerpt: excerpt(a, 180), cta: 'Ler o texto →',
+    })),
+    ...podcasts.map((e) => ({
+      kind: 'Podcast', date: e.published_at, title: e.title, href: `/podcast/${e.slug}`,
+      img: e.image_url || '', excerpt: e.summary || '', cta: 'Ouvir o episódio →',
+    })),
+  ].filter((i) => i.date && i.title);
+  return items.sort((a, b) => b.date - a.date).slice(0, limit);
+}
+
+function coverLink(i, cls, body) {
+  const ext = i.external ? ' target="_blank" rel="noopener"' : '';
+  return `<a class="${cls}" href="${esc(i.href)}"${ext}>${body}</a>`;
+}
+
+function coverSection(items) {
+  if (!items.length) return '';
+  const [main, ...rest] = items;
+  const img = (i, eager) => (i.img ? `<img src="${esc(i.img)}" alt=""${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>` : '<div class="card-ph cover-ph" aria-hidden="true"><span class="ball"></span></div>');
+  const meta = (i) => `<span class="card-date"><span class="cover-kind">${esc(i.kind)}</span> · ${shortDate(i.date)}</span>`;
+  const mainCard = coverLink(main, 'cover-main', `${img(main, true)}
+      <div class="cover-body">
+        ${meta(main)}
+        <strong>${esc(main.title)}</strong>
+        ${main.score ? `<span class="feature-score">${main.score}</span>` : ''}
+        ${main.excerpt ? `<span class="card-excerpt">${esc(main.excerpt)}</span>` : ''}
+        <span class="column-cta">${esc(main.cta)}</span>
+      </div>`);
+  const side = rest.map((i) => coverLink(i, 'cover-item', `${img(i, false)}
+        <div class="cover-item-body">${meta(i)}<strong>${esc(i.title)}</strong>${i.score ? `<span class="card-score">${i.score}</span>` : ''}</div>`)).join('');
+  return `<section class="cover" aria-label="Mais recentes">
+      ${mainCard}
+      ${side ? `<div class="cover-side">${side}</div>` : ''}
+    </section>`;
+}
+
+export function homePage({ games, articles, origin, home = '/', columns = [], latestEpisode = null, support = null, latestPodcast = null, podcasts = null }) {
   const live = games.find((g) => g.status === 'live' && g.period !== 'FINAL');
   const liveBlock = live ? `<section class="live-hero">
       <a href="/c/${esc(live.slug)}" class="live-hero-link">
@@ -95,6 +150,7 @@ export function homePage({ games, articles, origin, home = '/', columns = [], la
     </section>` : '';
 
   const coverages = games.filter((g) => g !== live).slice(0, 4);
+  const cover = coverSection(latestItems({ games, columns, articles, podcasts: podcasts || (latestPodcast ? [latestPodcast] : []), skip: live }));
   return layout({
     title: 'Nas Quadras · Basquete por Pedro Rodrigues',
     description: 'Coberturas ao vivo, análises e a coluna Nas Quadras: basquete brasileiro e NBA por Pedro Rodrigues.',
@@ -107,6 +163,7 @@ export function homePage({ games, articles, origin, home = '/', columns = [], la
         <p class="lede">Basquete brasileiro e NBA por <strong>Pedro Rodrigues</strong>: coberturas ao vivo, análises e a coluna no Jornal do Brasil.</p>
       </section>
       ${liveBlock}
+      ${cover}
       <div class="features">
         ${featureCoverage(coverages)}
         ${featureColumn(columns)}
