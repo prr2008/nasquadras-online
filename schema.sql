@@ -149,3 +149,21 @@ CREATE INDEX IF NOT EXISTS nbb_results_by_date ON nbb_results (game_date);
 
 -- Skill da Alexa: registro curto dos pedidos recebidos (os 200 mais recentes), para diagnóstico.
 CREATE TABLE IF NOT EXISTS alexa_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, colo TEXT, ok INTEGER NOT NULL, info TEXT);
+
+-- Marcadores de assunto (Flamengo, Botafogo, NBB) dos itens do site.
+-- kind: blog (articles.id), game (games.slug), column (columns.id), podcast (podcast_episodes.id).
+-- O marcador de ano não é guardado: sai da data do item.
+CREATE TABLE IF NOT EXISTS item_tags (
+  kind    TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  tag     TEXT NOT NULL,
+  PRIMARY KEY (kind, item_id, tag)
+);
+CREATE INDEX IF NOT EXISTS item_tags_by_tag ON item_tags (tag, kind);
+-- Itens que já passaram pela marcação automática (ou foram marcados no app).
+CREATE TABLE IF NOT EXISTS tagged_items (
+  kind    TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  at      INTEGER NOT NULL,
+  PRIMARY KEY (kind, item_id)
+);

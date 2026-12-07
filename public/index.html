@@ -274,9 +274,13 @@
         </div>
         <textarea id="blog-title" class="title-input" placeholder="Título do artigo" maxlength="160" rows="1" required></textarea>
         <div class="row-2">
-          <label>Categoria
-            <select id="blog-category"></select>
-          </label>
+          <div class="tag-field">
+            <label>Categoria
+              <select id="blog-category"></select>
+            </label>
+            <span class="tag-field-label">Marcadores <small>(o ano entra sozinho)</small></span>
+            <div id="blog-tags" class="tag-picker"></div>
+          </div>
           <div class="cover-box">
             <span>Foto de capa</span>
             <div id="blog-cover" class="cover-preview"><span>Sem capa</span></div>
@@ -415,6 +419,10 @@
               <select id="cov-status"><option value="live">Ao vivo</option><option value="ended">Encerrada</option></select>
             </label>
           </div>
+          <div class="tag-field">
+            <span class="tag-field-label">Marcadores <small>(o ano entra sozinho)</small></span>
+            <div id="cov-tags" class="tag-picker"></div>
+          </div>
           <button type="submit" class="primary">Salvar dados do jogo</button>
         </form>
 
@@ -494,7 +502,7 @@
     </section>
 
     <footer class="foot">
-      <button id="changelog-open" type="button" class="link small">Novidades · v1.37</button>
+      <button id="changelog-open" type="button" class="link small">Novidades · v1.38</button>
       <button id="logout" type="button" class="link small">Sair</button>
     </footer>
   </main>

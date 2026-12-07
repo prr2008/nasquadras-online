@@ -217,3 +217,14 @@ button.danger { background: transparent; border: 1px solid var(--bad); border-ra
 .app-tabs { overflow-x: auto; scrollbar-width: none; }
 .app-tabs::-webkit-scrollbar { display: none; }
 .app-tabs a { flex: 1 0 auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+
+/* Marcadores (Flamengo, Botafogo, NBB) no app */
+.tag-field { display: grid; gap: 6px; align-content: start; }
+.tag-field-label { font-size: 14px; color: var(--muted); }
+.tag-field-label small { font-weight: 400; }
+.tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-toggle { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-size: 14px; font-weight: 600; }
+.tag-toggle[aria-pressed="true"] { border-color: var(--accent); background: rgba(255, 122, 26, .14); color: var(--accent); }
+.tag-toggle[aria-pressed="true"]::before { content: "✓ "; }
+.tag-picker.inline { margin: 4px 0 2px; }
+.tag-picker.inline .tag-toggle { padding: 3px 9px; font-size: 12px; }

@@ -24,6 +24,7 @@ import * as podcast from './podcast.js';
 import * as briefing from './briefing.js';
 import * as alexa from './alexa.js';
 import { imageSize } from './imagesize.js';
+import * as tags from './tags.js';
 import { applyMentions, compose, getMentions, saveMentions } from './compose.js';
 
 const MAX_UPLOAD = 100 * 1024 * 1024; // limite de corpo de requisição dos Workers
@@ -501,6 +502,15 @@ async function handleApi(request, env, url) {
       const pg = pathname.match(/^\/api\/pages\/([a-z-]+)$/);
       if (pg && method === 'PUT') return json(await blog.savePage(env, pg[1], await body(request)));
 
+      // Marcadores (assuntos) dos itens: lista por tipo, troca e marcação automática.
+      const tk = pathname.match(/^\/api\/tags\/(blog|game|column|podcast)(?:\/([a-z0-9-]+))?$/);
+      if (tk && method === 'GET' && !tk[2]) return json({ topics: tags.TOPICS.map(({ slug, name }) => ({ slug, name })), tags: await tags.tagsOf(env, tk[1]) });
+      if (tk && method === 'PUT' && tk[2]) {
+        const { tags: list } = await body(request);
+        return json({ tags: await tags.setTags(env, tk[1], tk[2], list) });
+      }
+      if (pathname === '/api/tags/auto' && method === 'POST') return json({ tagged: await tags.autoTagNew(env) });
+
       // Aba "Coberturas" do app: lista, edição e exclusão.
       if (pathname === '/api/site/games' && method === 'GET') {
         return json({ games: await site.listGames(env, 200), active: (await coverage.get(env)).slug || null });
@@ -620,7 +630,7 @@ const isSiteHost = (url) => SITE_HOSTS.has(url.hostname);
 const homeOf = (url) => (isSiteHost(url) ? '/' : '/inicio');
 
 /** Páginas do site público que também abrem pelo endereço do app. */
-const SITE_PATHS = /^\/(c|inicio|blog|coluna|zona-de-conforto|podcast|sobre|apoie|conversar|privacidade|termos|resultados)(\/|$)/;
+const SITE_PATHS = /^\/(c|inicio|blog|coluna|zona-de-conforto|podcast|sobre|apoie|conversar|privacidade|termos|resultados|marcadores|marcador)(\/|$)/;
 
 /**
  * Páginas abertas pelo endereço do app (o autor conferindo o site) não entram
@@ -650,8 +660,8 @@ async function handleSite(request, env, url) {
 
   const [g, posts] = await Promise.all([withLiveScore(game), site.getPosts(env, slug)]);
   if (parts[2] === 'fotos') return html(site.galleryPage(g, posts, origin, { home }));
-  const admin = await isLoggedIn(request, env);
-  return html(site.gamePage(g, posts, origin, { admin, home }));
+  const [admin, labels] = await Promise.all([isLoggedIn(request, env), tags.labelsFor(env, 'game', slug, g.started_at)]);
+  return html(site.gamePage(g, posts, origin, { admin, home, labels }));
 }
 
 const xmlRes = (body, type) => new Response(body, { headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=600' } });
@@ -685,13 +695,14 @@ async function handleMainSite(request, env, url) {
     const a = await blog.getArticleBySlug(env, art[1], { includeDrafts: admin });
     if (!a) return html(site.notFoundPage({ home }), 404);
     const related = (await blog.listPublished(env, { category: a.category, limit: 4 })).filter((x) => x.id !== a.id).slice(0, 3);
-    const coverSize = await imageSize(env, a.cover_key);
-    return html(pages.articlePage({ a, origin, admin, related, home, support: supportInfo(env), coverSize }));
+    const [coverSize, labels] = await Promise.all([imageSize(env, a.cover_key), tags.labelsFor(env, 'blog', a.id, a.published_at)]);
+    return html(pages.articlePage({ a, origin, admin, related, home, support: supportInfo(env), coverSize, labels }));
   }
 
   if (p === '/coluna') {
-    const [columns, page, admin] = await Promise.all([coluna.list(env), blog.getPage(env, 'coluna'), isLoggedIn(request, env)]);
-    return html(pages.columnPage({ columns, page, origin, admin, home }));
+    const [columns, page, admin, colTags] = await Promise.all([coluna.list(env), blog.getPage(env, 'coluna'), isLoggedIn(request, env), tags.tagsOf(env, 'column')]);
+    const withLabels = columns.map((c) => ({ ...c, labels: [...(colTags[String(c.id)] || []).map((t) => ({ slug: t, name: tags.topicName(t) })), { slug: String(tags.yearOf(c.published_at)), name: String(tags.yearOf(c.published_at)) }] }));
+    return html(pages.columnPage({ columns: withLabels, page, origin, admin, home }));
   }
 
   if (p === '/zona-de-conforto') {
@@ -709,7 +720,22 @@ async function handleMainSite(request, env, url) {
     if (!e) return html(site.notFoundPage({ home }), 404);
     const [channel, all] = await Promise.all([podcast.getChannel(env), podcast.list(env, { limit: 6 })]);
     const others = all.filter((o) => o.id !== e.id).slice(0, 3);
-    return html(pages.podcastEpisodePage({ e, channel, others, origin, feed: podcast.feedUrl(env), home }));
+    const labels = await tags.labelsFor(env, 'podcast', e.id, e.published_at);
+    return html(pages.podcastEpisodePage({ e, channel, others, origin, feed: podcast.feedUrl(env), home, labels }));
+  }
+
+  // Marcadores: assuntos (Flamengo, Botafogo, NBB) e anos.
+  if (p === '/marcadores') {
+    const ys = await tags.years(env);
+    const topics = await Promise.all(tags.TOPICS.map(async (t) => ({ slug: t.slug, name: t.name, count: (await tags.itemsFor(env, t.slug)).length })));
+    const years = await Promise.all(ys.map(async (y) => ({ year: y, count: (await tags.itemsFor(env, String(y))).length })));
+    return html(pages.tagsIndexPage({ topics, years: years.filter((y) => y.count), origin, home }));
+  }
+  const mk = p.match(/^\/marcador\/([a-z0-9-]+)$/);
+  if (mk) {
+    const items = await tags.itemsFor(env, mk[1]);
+    if (!items) return html(site.notFoundPage({ home }), 404);
+    return html(pages.tagPage({ slug: mk[1], name: tags.isYear(mk[1]) ? mk[1] : tags.topicName(mk[1]), items, origin, home, isYear: tags.isYear(mk[1]) }));
   }
 
   // Resumo da noite anterior (NBB e NBA): página, texto do atalho da Siri e
@@ -870,6 +896,10 @@ export default {
         .then(() => podcast.announcePending(env, origin))
         .then((r) => r && console.log('podcast divulgado', JSON.stringify(r)))
         .catch((err) => console.error('podcast', err.message)));
+    }
+    // A cada hora (minuto 47): marcadores automáticos (Flamengo, Botafogo, NBB) dos itens novos.
+    if (new Date(event.scheduledTime).getUTCMinutes() === 47) {
+      ctx.waitUntil(tags.autoTagNew(env).then((r) => Object.values(r).some(Boolean) && console.log('marcadores', JSON.stringify(r))).catch((err) => console.error('marcadores', err.message)));
     }
     // A cada 10 minutos: avisa os buscadores (IndexNow) do que mudou no site.
     if (new Date(event.scheduledTime).getUTCMinutes() % 10 === 3) {

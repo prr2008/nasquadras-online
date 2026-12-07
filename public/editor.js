@@ -248,7 +248,7 @@ let categories = [];
 
 const formState = () => JSON.stringify({
   title: $('#blog-title').value, summary: $('#blog-summary').value, category: $('#blog-category').value,
-  cover: article?.cover_key || null, body: blogQuill ? getHtml(blogQuill) : '',
+  cover: article?.cover_key || null, body: blogQuill ? getHtml(blogQuill) : '', tags: pickedTags('#blog-tags'),
 });
 const pageState = () => JSON.stringify({ title: $('#page-title').value, body: pageQuill ? getHtml(pageQuill) : '' });
 function dirty() {
@@ -412,6 +412,9 @@ async function openArticle(id) {
   setHtml(blogQuill, article.body_html || '');
   $('#blog-saved').textContent = article.updated_at ? `Salvo em ${new Date(article.updated_at).toLocaleString('pt-BR')}` : '';
   $('#blog-announce').checked = false;
+  const stored = article.id ? (await tagMap('blog', true))[String(article.id)] : null;
+  blogTagsTouched = Boolean(stored) || article.status === 'published';
+  renderTagPicker('#blog-tags', stored || (blogTagsTouched ? [] : suggestTags(`${article.title || ''} ${article.summary || ''} ${article.category === 'NBB' ? 'NBB' : ''}`)));
   renderCover();
   renderStatus();
   snapshot = formState();
@@ -475,6 +478,8 @@ async function saveArticle(status) {
     ? await NQ().api(`/api/blog/${article.id}`, payload, 'PUT')
     : await NQ().api('/api/blog', payload);
   localStorage.removeItem(`nq:blog:${article.id || 'novo'}`);
+  await NQ().api(`/api/tags/blog/${saved.id}`, { tags: pickedTags('#blog-tags') }, 'PUT').catch((err) => NQ().toast(`Marcadores não salvos: ${err.message}`));
+  tagCache.blog = null;
   article = saved;
   snapshot = formState();
   $('#blog-saved').textContent = `Salvo em ${new Date(saved.updated_at).toLocaleString('pt-BR')}`;
@@ -595,13 +600,14 @@ const fromDateInput = (v, keepMs) => {
 };
 
 async function listColumns() {
-  const { columns } = await NQ().api('/api/coluna');
+  const [{ columns }, colTags] = await Promise.all([NQ().api('/api/coluna'), tagMap('column', true)]);
   $('#col-list').innerHTML = columns.length ? columns.map((c) => `
     <li data-id="${c.id}">
       ${c.image_key ? `<img class="thumb-sm" src="/m/${NQ().esc(c.image_key)}" alt="">` : '<div class="thumb-sm"></div>'}
       <div class="info">
         <strong>${NQ().esc(c.title)}</strong>
         <span class="meta">${NQ().esc(c.source)} · ${fmtDate(c.published_at)}</span>
+        <div class="tag-picker inline" data-kind="column" data-id="${c.id}">${tagButtons(colTags[String(c.id)] || [])}</div>
         <span class="actions">
           <a href="${NQ().esc(c.url)}" target="_blank" rel="noopener">Abrir ↗</a>
           <button type="button" data-act="edit">Editar</button>
@@ -1042,7 +1048,7 @@ function podStatus(e) {
 
 async function listPodcast() {
   const esc = NQ().esc;
-  const data = await NQ().api('/api/podcast');
+  const [data, podTags] = await Promise.all([NQ().api('/api/podcast'), tagMap('podcast', true)]);
   const ch = data.channel;
   $('#pod-info').innerHTML = !data.configured
     ? 'Feed do podcast não configurado (PODCAST_FEED).'
@@ -1053,6 +1059,7 @@ async function listPodcast() {
       <div class="info">
         <strong>${esc(e.title)}</strong>
         <span class="meta">${fmtDate(e.published_at)}${e.duration_s ? ` · ${podDur(e.duration_s)}` : ''}${e.season ? ` · T${e.season}` : ''}${e.episode ? ` · Ep. ${e.episode}` : ''} ${podStatus(e)}</span>
+        <div class="tag-picker inline" data-kind="podcast" data-id="${e.id}">${tagButtons(podTags[String(e.id)] || [])}</div>
         <span class="actions">
           <a href="${siteOrigin()}/podcast/${esc(e.slug)}" target="_blank" rel="noopener">Página ↗</a>
           <button type="button" data-act="announce">Divulgar</button>
@@ -1128,6 +1135,7 @@ async function openCoverage(slug) {
   $('#cov-list-box').hidden = true;
   $('#cov-edit').hidden = false;
   covState = await NQ().api(`/api/site/game/${encodeURIComponent(slug)}`);
+  covState.tags = (await tagMap('game', true))[slug] || [];
   renderCoverage();
   window.scrollTo(0, 0);
 }
@@ -1144,6 +1152,7 @@ function renderCoverage() {
   $('#cov-away-score').value = g.away_score ?? '';
   $('#cov-period').value = g.period || '';
   $('#cov-status').value = g.status === 'live' ? 'live' : 'ended';
+  renderTagPicker('#cov-tags', covState.tags || []);
 
   const photos = posts.slice().reverse().flatMap((p) => p.media.filter((m) => m.kind === 'image'));
   $('#cov-photos').innerHTML = photos.map((m) => `
@@ -1183,7 +1192,9 @@ $('#cov-form').addEventListener('submit', async (ev) => {
       status: $('#cov-status').value,
     }, 'PUT');
     covState.game = game;
-    NQ().toast('Dados do jogo salvos. A página da cobertura já mostra a mudança.');
+    covState.tags = (await NQ().api(`/api/tags/game/${encodeURIComponent(game.slug)}`, { tags: pickedTags('#cov-tags') }, 'PUT')).tags;
+    tagCache.game = null;
+    NQ().toast('Dados do jogo e marcadores salvos. A página da cobertura já mostra a mudança.');
   } catch (err) { NQ().toast(err.message); } finally { btn.disabled = false; }
 });
 
@@ -1244,3 +1255,52 @@ $('#cov-delete').addEventListener('click', async () => {
     location.hash = '#coberturas';
   } catch (err) { NQ().toast(err.message); }
 });
+
+
+// ---------- Marcadores (Flamengo, Botafogo, NBB) ----------
+// O ano não aparece aqui: o site usa a data de publicação.
+
+const TOPIC_LIST = [
+  { slug: 'flamengo', name: 'Flamengo', re: /\bflamengo\b|\bfla\s?basquete\b|\bmeng[ãa]o\b|\bfla\b/i },
+  { slug: 'botafogo', name: 'Botafogo', re: /\bbotafogo\b|\bfog[ãa]o\b/i },
+  { slug: 'nbb', name: 'NBB', re: /\bNBB\b|novo basquete brasil/i },
+];
+const tagCache = {};
+let blogTagsTouched = false;
+
+async function tagMap(kind, fresh = false) {
+  if (fresh || !tagCache[kind]) tagCache[kind] = (await NQ().api(`/api/tags/${kind}`)).tags;
+  return tagCache[kind];
+}
+const suggestTags = (text) => TOPIC_LIST.filter((t) => t.re.test(text)).map((t) => t.slug);
+const tagButtons = (selected = []) => TOPIC_LIST.map((t) => `<button type="button" class="tag-toggle" data-tag="${t.slug}" aria-pressed="${selected.includes(t.slug)}">${t.name}</button>`).join('');
+function renderTagPicker(sel, selected) { $(sel).innerHTML = tagButtons(selected); }
+function pickedTags(sel) {
+  const root = typeof sel === 'string' ? $(sel) : sel;
+  return root ? [...root.querySelectorAll('.tag-toggle[aria-pressed="true"]')].map((b) => b.dataset.tag) : [];
+}
+
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('.tag-toggle');
+  if (!b) return;
+  b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  const picker = b.closest('.tag-picker');
+  if (picker.id === 'blog-tags') blogTagsTouched = true;
+  // Nas listas (Coluna e Podcast), salva na hora.
+  if (picker.classList.contains('inline')) {
+    try {
+      await NQ().api(`/api/tags/${picker.dataset.kind}/${picker.dataset.id}`, { tags: pickedTags(picker) }, 'PUT');
+      tagCache[picker.dataset.kind] = null;
+      NQ().toast('Marcadores salvos.', 1500);
+    } catch (err) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+      NQ().toast(err.message);
+    }
+  }
+});
+
+// Texto novo do blog: sugere os marcadores pelo título e resumo até você mexer neles.
+['#blog-title', '#blog-summary'].forEach((sel) => $(sel)?.addEventListener('input', () => {
+  if (blogTagsTouched) return;
+  renderTagPicker('#blog-tags', suggestTags(`${$('#blog-title').value} ${$('#blog-summary').value} ${$('#blog-category').value === 'NBB' ? 'NBB' : ''}`));
+}));

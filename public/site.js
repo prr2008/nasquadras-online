@@ -131,3 +131,13 @@ document.addEventListener('click', async (e) => {
     try { await navigator.share({ title, url }); } catch { /* cancelado */ }
   }
 });
+
+// Página de marcador: filtro por tipo (Tudo, Blog, Cobertura, Coluna JB, Podcast).
+document.querySelectorAll('.tag-filter').forEach((nav) => {
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-kind]');
+    if (!b) return;
+    nav.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tag-list > [data-kind]').forEach((it) => { it.hidden = Boolean(b.dataset.kind) && it.dataset.kind !== b.dataset.kind; });
+  });
+});

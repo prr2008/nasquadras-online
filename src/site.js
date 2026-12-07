@@ -288,7 +288,7 @@ ${body}
 </main>
 <footer class="site-foot">
   <div><strong>Nas Quadras</strong> · basquete por Pedro Rodrigues</div>
-  <div class="foot-links">${SOCIAL.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener me">${n}</a>`).join('')}<a href="/rss.xml">RSS</a><a href="/apoie">Apoie</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a></div>
+  <div class="foot-links">${SOCIAL.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener me">${n}</a>`).join('')}<a href="/rss.xml">RSS</a><a href="/apoie">Apoie</a><a href="/marcadores">Marcadores</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos</a></div>
 </footer>
 <script src="/site.js" defer></script>
 <!-- Cloudflare Web Analytics (sem cookies): só nas páginas públicas, o app não é medido. -->
@@ -367,6 +367,12 @@ export function indexPage(games, origin, { home = '/' } = {}) {
   });
 }
 
+/** Marcadores de um item (assuntos e ano), com link para a página de cada um. */
+export function tagChips(labels = []) {
+  if (!labels.length) return '';
+  return `<p class="tag-chips"><span class="tag-label">Marcadores</span>${labels.map((t) => `<a class="tag-chip" href="/marcador/${esc(t.slug)}">${esc(t.name)}</a>`).join('')}</p>`;
+}
+
 /** Ícones da barra "Compartilhar" (SVG em linha, na cor do texto). */
 const SHARE_ICONS = {
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>',
@@ -400,7 +406,7 @@ export function shareBar({ url, title, text = '' }) {
   </div>`;
 }
 
-export function gamePage(g, posts, origin, { admin = false, home = '/' } = {}) {
+export function gamePage(g, posts, origin, { admin = false, home = '/', labels = [] } = {}) {
   const live = g.status === 'live' && g.period !== 'FINAL';
   const photos = posts.reduce((n, p) => n + p.media.length, 0);
   const desc = g.home
@@ -422,6 +428,7 @@ export function gamePage(g, posts, origin, { admin = false, home = '/' } = {}) {
         ${scoreboard(g)}
         <nav class="tabs"><a class="on" href="/c/${esc(g.slug)}">Posts (${posts.length})</a>${photos ? `<a href="/c/${esc(g.slug)}/fotos">Fotos (${photos})</a>` : ''}</nav>
         ${shareBar({ url: `${origin}/c/${g.slug}`, title: g.title, text: desc })}
+        ${tagChips(labels)}
       </aside>
       <div class="game-main">
         <div id="new-posts" class="new-posts" hidden></div>

@@ -2,6 +2,16 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.38 — 07/12/2026
+
+- **Marcadores** no Blog, nas Coberturas, na Coluna JB e no Podcast:
+  - **Assuntos:** Flamengo, Botafogo e NBB. Um item pode ter vários.
+  - **Ano:** sai sozinho da data de publicação (2026, e em 2027 os itens novos ganham "2027").
+  - Os itens que já existiam foram marcados automaticamente pelo título e pelo texto. Os itens novos são marcados sozinhos uma vez (a cada hora; coberturas depois de encerradas), e dá para corrigir no app.
+- **No site:** os marcadores aparecem em cada texto, cobertura, coluna e episódio. Cada um leva a uma página com tudo daquele assunto ou ano (**/marcador/flamengo**, **/marcador/2026**…), com filtro por tipo. A página **/marcadores** reúne todos, com link no rodapé.
+- **No app:** marcadores no formulário do Blog (sugeridos pelo título enquanto você escreve) e na edição de cada cobertura. Na Coluna e no Podcast, um toque no marcador da lista já salva.
+- A categoria única do Blog (NBB, NBA, Opinião…) continua como antes.
+
 ## 1.37 — 07/12/2026
 
 - **Google Analytics 4** (G-GW8VKLJ8NL) em todas as páginas do nasquadras.online, ao lado do Cloudflare Web Analytics.

@@ -1,6 +1,6 @@
 // Páginas do site principal: Início, Blog, artigo, categoria, páginas fixas, RSS e sitemap.
 
-import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar } from './site.js';
+import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar, tagChips } from './site.js';
 import { CATEGORIES, PAGES, categorySlug, excerpt, readingMinutes } from './blog.js';
 import { episodeLabel } from './zona.js';
 import { episodeTag, fmtDuration } from './podcast.js';
@@ -419,7 +419,7 @@ export function talkPage({ origin, home = '/' }) {
   });
 }
 
-export function articlePage({ a, origin, admin = false, related = [], home = '/', support = null, coverSize = null }) {
+export function articlePage({ a, origin, admin = false, related = [], home = '/', support = null, coverSize = null, labels = [] }) {
   const draft = a.status !== 'published';
   const when = a.published_at ? fmtDate(a.published_at) : 'Rascunho';
   const updated = a.published_at && a.updated_at - a.published_at > 60 * 60 * 1000
@@ -453,6 +453,7 @@ export function articlePage({ a, origin, admin = false, related = [], home = '/'
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}
       <div class="article-body prose">${a.body_html}</div>
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}
+      ${draft ? '' : tagChips(labels)}
       ${admin ? `<p class="admin-note"><a href="/app#blog/${a.id}">Editar no app</a></p>` : ''}
     </article>
     ${socialScripts(a.body_html)}
@@ -527,7 +528,7 @@ ${items}
 
 export function sitemap({ articles, games, origin, podcasts = [] }) {
   const url = (loc, ms) => `<url><loc>${xml(loc)}</loc>${ms ? `<lastmod>${new Date(ms).toISOString()}</lastmod>` : ''}</url>`;
-  const fixed = ['/', '/blog', '/c', '/coluna', '/zona-de-conforto', '/podcast', '/sobre', '/apoie', '/conversar', '/privacidade', '/termos', '/resultados'].map((p) => url(`${origin}${p}`));
+  const fixed = ['/', '/blog', '/c', '/coluna', '/zona-de-conforto', '/podcast', '/sobre', '/apoie', '/conversar', '/privacidade', '/termos', '/resultados', '/marcadores', '/marcador/flamengo', '/marcador/botafogo', '/marcador/nbb', `/marcador/${new Date().getUTCFullYear()}`].map((p) => url(`${origin}${p}`));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[...fixed,
@@ -585,7 +586,7 @@ export function podcastPage({ channel, episodes, origin, feed = '', home = '/' }
   });
 }
 
-export function podcastEpisodePage({ e, channel, others = [], origin, feed = '', home = '/' }) {
+export function podcastEpisodePage({ e, channel, others = [], origin, feed = '', home = '/', labels = [] }) {
   const show = channel?.title || 'Podcast';
   const img = e.image_url || channel?.image || '';
   const jsonLd = {
@@ -620,6 +621,7 @@ export function podcastEpisodePage({ e, channel, others = [], origin, feed = '',
         ${player(e)}
         <div class="prose">${e.description_html || ''}</div>
         <p class="pod-links">Ouça também: ${podcastLinks(channel, feed)}</p>
+        ${tagChips(labels)}
       </article>
       ${others.length ? `<section class="related"><h2 class="section-title">Outros episódios</h2><div class="pod-list">${others.map((o) => podcastCard(o, channel?.image)).join('')}</div></section>` : ''}`,
   });
@@ -629,7 +631,7 @@ export function podcastEpisodePage({ e, channel, others = [], origin, feed = '',
 
 function columnCard(c) {
   const img = c.image_key ? `/m/${esc(c.image_key)}` : (c.image_url ? esc(c.image_url) : '');
-  return `<a class="column-card" href="${esc(c.url)}" target="_blank" rel="noopener">
+  return `<div class="column-item"><a class="column-card" href="${esc(c.url)}" target="_blank" rel="noopener">
     ${img ? `<img loading="lazy" src="${img}" alt="">` : '<div class="card-ph" aria-hidden="true"></div>'}
     <div class="column-body">
       <span class="card-date">${esc(c.source)} · ${shortDate(c.published_at)}</span>
@@ -637,7 +639,69 @@ function columnCard(c) {
       ${c.summary ? `<span class="card-excerpt">${esc(c.summary)}</span>` : ''}
       <span class="column-cta">Ler no ${esc(c.source)} ↗</span>
     </div>
+  </a>${tagChips(c.labels || [])}</div>`;
+}
+
+// ---------- Marcadores (assuntos e anos) ----------
+
+const KIND_ICON = { blog: 'Blog', game: 'Cobertura', column: 'Coluna JB', podcast: 'Podcast' };
+const countText = (k, n) => ({
+  blog: `${n} ${n === 1 ? 'texto' : 'textos'} do blog`,
+  game: `${n} ${n === 1 ? 'cobertura' : 'coberturas'}`,
+  column: `${n} ${n === 1 ? 'coluna' : 'colunas'} no JB`,
+  podcast: `${n} ${n === 1 ? 'episódio' : 'episódios'} de podcast`,
+}[k]);
+
+function tagItemCard(it) {
+  return `<a class="tag-item" href="${esc(it.url)}"${it.external ? ' target="_blank" rel="noopener"' : ''}>
+    ${it.image ? `<img loading="lazy" src="${esc(it.image)}" alt="">` : '<div class="card-ph" aria-hidden="true"></div>'}
+    <span class="tag-item-body">
+      <span class="card-date">${esc(KIND_ICON[it.kind] || it.label)} · ${shortDate(it.date)}</span>
+      <strong>${esc(it.title)}</strong>
+      ${it.summary ? `<span class="card-excerpt">${esc(it.summary)}</span>` : ''}
+      ${it.external ? '<span class="column-cta">Ler no Jornal do Brasil ↗</span>' : ''}
+    </span>
   </a>`;
+}
+
+/** Página /marcador/<slug>: tudo de um assunto ou de um ano, com filtro por tipo. */
+export function tagPage({ slug, name, items, origin, home = '/', isYear = false }) {
+  const kinds = ['blog', 'game', 'column', 'podcast'].filter((k) => items.some((i) => i.kind === k));
+  const counts = Object.fromEntries(kinds.map((k) => [k, items.filter((i) => i.kind === k).length]));
+  const title = isYear ? `Publicado em ${name}` : name;
+  return layout({
+    title: `${title} · Nas Quadras`,
+    description: isYear
+      ? `Tudo o que o Nas Quadras publicou em ${name}: blog, coberturas, coluna no JB e podcast.`
+      : `${name} no Nas Quadras: textos do blog, coberturas ao vivo, coluna no JB e podcast.`,
+    url: `${origin}/marcador/${slug}`,
+    type: 'website',
+    nav: '',
+    home,
+    body: `<p class="crumbs"><a href="/marcadores">Marcadores</a></p>
+      <h1 class="page-title">${esc(title)}</h1>
+      <p class="lede">${items.length} ${items.length === 1 ? 'item' : 'itens'}${kinds.length ? `: ${kinds.map((k) => countText(k, counts[k])).join(', ')}` : ''}.</p>
+      ${kinds.length > 1 ? `<nav class="tag-filter" aria-label="Filtrar por tipo"><button type="button" class="on" data-kind="">Tudo</button>${kinds.map((k) => `<button type="button" data-kind="${k}">${KIND_ICON[k]}</button>`).join('')}</nav>` : ''}
+      ${items.length ? `<div class="tag-list">${items.map((it) => `<div data-kind="${it.kind}">${tagItemCard(it)}</div>`).join('')}</div>` : '<p class="empty">Nada por aqui ainda.</p>'}`,
+  });
+}
+
+/** Página /marcadores: os assuntos e os anos. */
+export function tagsIndexPage({ topics, years, origin, home = '/' }) {
+  return layout({
+    title: 'Marcadores · Nas Quadras',
+    description: 'Navegue pelo Nas Quadras por assunto (Flamengo, Botafogo, NBB) ou por ano.',
+    url: `${origin}/marcadores`,
+    type: 'website',
+    nav: '',
+    home,
+    body: `<h1 class="page-title">Marcadores</h1>
+      <p class="lede">Blog, coberturas, coluna no JB e podcast, por assunto ou por ano.</p>
+      <h2 class="section-title">Assuntos</h2>
+      <p class="tag-chips big">${topics.map((t) => `<a class="tag-chip" href="/marcador/${esc(t.slug)}">${esc(t.name)} <small>${t.count}</small></a>`).join('')}</p>
+      <h2 class="section-title">Anos</h2>
+      <p class="tag-chips big">${years.map((y) => `<a class="tag-chip" href="/marcador/${y.year}">${y.year} <small>${y.count}</small></a>`).join('')}</p>`,
+  });
 }
 
 export function columnPage({ columns, page, origin, admin = false, home = '/' }) {
