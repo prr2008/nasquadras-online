@@ -2,6 +2,13 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.37 — 07/12/2026
+
+- **Google Analytics 4** (G-GW8VKLJ8NL) em todas as páginas do nasquadras.online, ao lado do Cloudflare Web Analytics.
+  - As páginas abertas pelo endereço do app não são medidas, como já acontecia com a Cloudflare.
+  - Google Signals e personalização de anúncios desligados.
+- **Política de privacidade atualizada** (7/12/2026): explica o uso do Google Analytics, os cookies de medição e como recusar.
+
 ## 1.37 — 06/12/2026
 
 - **Nova capa no Início do site:** logo abaixo da apresentação, o item mais recente do site aparece em destaque grande, com mais três itens recentes ao lado (no celular, abaixo). Entram na mesma fila, do mais novo para o mais antigo, coberturas, colunas, textos do blog e episódios do podcast; cada item mostra o tipo, a data e, nas coberturas, o placar.

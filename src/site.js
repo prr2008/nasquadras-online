@@ -236,6 +236,19 @@ export const BOOKING = {
   embed: 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ3xUAW8xvkdajIYT0H2p2leCWQUV2pYCg3U69Fq4XPNSMn1Lr54F7NOIgXhnCpTnmHA671K8bXF?gv=true',
 };
 
+/** Google Analytics 4 do nasquadras.online (o ID de medição não é segredo). */
+export const GA_ID = 'G-GW8VKLJ8NL';
+
+/**
+ * Código do Google Analytics. Marcado com data-analytics para ser retirado das
+ * páginas abertas pelo endereço do app (as visitas do autor não contam).
+ * Sem sinais do Google (publicidade/perfis) e sem personalização de anúncios.
+ */
+function googleAnalytics() {
+  return `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}" data-analytics></script>
+<script data-analytics>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>`;
+}
+
 export function layout({ title, description = '', image = '', url = '', body, live = false, nav = 'coberturas', type = 'article', head = '', home = '/' }) {
   return `<!doctype html>
 <html lang="pt-BR">
@@ -251,6 +264,7 @@ export function layout({ title, description = '', image = '', url = '', body, li
 <meta property="og:description" content="${esc(description)}">
 ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
 ${url ? `<link rel="canonical" href="${esc(url)}">` : ''}
+${googleAnalytics()}
 ${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <link rel="alternate" type="application/rss+xml" title="Nas Quadras — Blog" href="/rss.xml">
 ${head}
@@ -278,7 +292,7 @@ ${body}
 </footer>
 <script src="/site.js" defer></script>
 <!-- Cloudflare Web Analytics (sem cookies): só nas páginas públicas, o app não é medido. -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0f4c4364473b4a2a80d252b640cf5dbc"}'></script>
+<script defer data-analytics src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0f4c4364473b4a2a80d252b640cf5dbc"}'></script>
 </body>
 </html>`;
 }

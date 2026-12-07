@@ -266,7 +266,7 @@ export function supportPage({ support, origin, home = '/' }) {
   });
 }
 
-const LEGAL_UPDATED = '15 de novembro de 2026';
+const LEGAL_UPDATED = '7 de dezembro de 2026';
 const CONTACT = 'pedro.rodrigues@nasquadras.online';
 
 function legalPage({ origin, home, path, title, description, html: content }) {
@@ -294,14 +294,15 @@ export function privacyPage({ origin, home = '/' }) {
 
       <h2>Resumo</h2>
       <ul>
-        <li>O Nas Quadras não pede cadastro, não vende dados e não usa cookies de publicidade ou de rastreamento.</li>
-        <li>A medição de audiência é feita sem cookies e sem identificar quem você é.</li>
+        <li>O Nas Quadras não pede cadastro, não vende dados e não usa cookies de publicidade.</li>
+        <li>Para saber quantas pessoas leem o site e o que mais interessa, usamos o Cloudflare Web Analytics (sem cookies) e o Google Analytics (com cookies de medição). Nenhum dos dois é usado para publicidade.</li>
         <li>A skill da Alexa e o atalho da Siri só leem resultados e notícias. Não pedem nem guardam seu nome, e-mail, localização ou gravações de voz.</li>
       </ul>
 
       <h2>Site nasquadras.online</h2>
       <ul>
-        <li><strong>Medição de audiência:</strong> usamos o Cloudflare Web Analytics, que conta visitas e páginas vistas sem cookies e sem montar perfil do visitante. Vemos apenas números agregados, como total de visitas, páginas mais lidas, país e tipo de aparelho.</li>
+        <li><strong>Medição de audiência:</strong> usamos duas ferramentas. O <strong>Cloudflare Web Analytics</strong> conta visitas e páginas vistas sem cookies e sem montar perfil do visitante. O <strong>Google Analytics 4</strong> usa cookies de medição (como <code>_ga</code>) para contar visitantes, entender de onde vêm (redes sociais, buscas, links) e quais textos são mais lidos. Desligamos os recursos de publicidade e de perfis do Google (Google Signals e personalização de anúncios), e o Google Analytics não guarda o endereço IP completo. Vemos apenas números agregados, como total de visitas, páginas mais lidas, origem, país e tipo de aparelho. Os dados do Google Analytics ficam com o Google, conforme a <a href="https://policies.google.com/privacy?hl=pt-BR" target="_blank" rel="noopener">política de privacidade do Google</a>.</li>
+        <li><strong>Como recusar a medição do Google:</strong> você pode bloquear ou apagar os cookies no seu navegador, usar a navegação privada ou instalar o <a href="https://tools.google.com/dlpage/gaoptout?hl=pt-BR" target="_blank" rel="noopener">complemento de desativação do Google Analytics</a>. O site continua funcionando normalmente.</li>
         <li><strong>Hospedagem e segurança:</strong> o site roda na Cloudflare, que processa dados técnicos de cada acesso, como endereço IP e navegador, para entregar as páginas e bloquear ataques e robôs. Esses dados ficam com a Cloudflare, conforme a política dela, e não são usados pelo Nas Quadras para identificar leitores.</li>
         <li><strong>Conteúdo de terceiros:</strong> algumas páginas mostram conteúdos de outros serviços, como o formulário da newsletter (Substack), a agenda de horários (Google Agenda), playlists e episódios (Spotify) e vídeos (YouTube, em modo de privacidade reforçada). Ao interagir com eles, valem as políticas de privacidade de cada serviço.</li>
         <li><strong>Apoio:</strong> o Pix e o Ko-fi são processados pelo seu banco e pelo Ko-fi. O Nas Quadras recebe apenas o que essas plataformas informam sobre a contribuição, como o nome de quem enviou.</li>
@@ -318,7 +319,7 @@ export function privacyPage({ origin, home = '/' }) {
       </ul>
 
       <h2>Compartilhamento</h2>
-      <p>O Nas Quadras não vende, aluga nem compartilha dados pessoais. Os únicos terceiros envolvidos são os serviços citados acima, que operam o site e os conteúdos incorporados.</p>
+      <p>O Nas Quadras não vende, aluga nem compartilha dados pessoais. Os únicos terceiros envolvidos são os serviços citados acima, que operam o site, medem a audiência (Cloudflare e Google) e exibem os conteúdos incorporados.</p>
 
       <h2>Seus direitos</h2>
       <p>Pela LGPD, você pode pedir confirmação, acesso, correção ou exclusão de dados pessoais seus que estejam com o Nas Quadras, como um e-mail que você tenha enviado. Basta escrever para <a href="mailto:${CONTACT}">${CONTACT}</a>. Respondemos em até 15 dias.</p>

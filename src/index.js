@@ -624,12 +624,13 @@ const SITE_PATHS = /^\/(c|inicio|blog|coluna|zona-de-conforto|podcast|sobre|apoi
 
 /**
  * Páginas abertas pelo endereço do app (o autor conferindo o site) não entram
- * na medição de audiência: tira o script do Cloudflare Web Analytics.
+ * na medição de audiência: tira os scripts do Cloudflare Web Analytics e do
+ * Google Analytics.
  */
 function withoutAnalytics(url, res) {
   if (isSiteHost(url) || !res || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
   return new HTMLRewriter()
-    .on('script[src*="cloudflareinsights.com"]', { element: (el) => el.remove() })
+    .on('script[data-analytics], script[src*="cloudflareinsights.com"]', { element: (el) => el.remove() })
     .transform(res);
 }
 /** Endereço oficial usado em links de compartilhamento, RSS e sitemap. */
