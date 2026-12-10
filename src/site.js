@@ -277,7 +277,7 @@ ${head}
 <body${live ? ' data-live="1"' : ''}>
 <header class="site-head">
   <div class="head-row">
-    <a class="brand" href="${home}"><span class="ball" aria-hidden="true"></span>Nas Quadras</a>
+    <a class="brand" href="${home}"><img class="brand-avatar" src="/img/avatar-pedro-96.webp" width="34" height="34" alt="">Nas Quadras</a>
     <nav class="menu" aria-label="Menu principal">
       ${NAV.map(([key, label, href]) => `<a href="${key === 'inicio' ? home : href}"${key === nav ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
     </nav>
@@ -367,6 +367,15 @@ export function indexPage(games, origin, { home = '/' } = {}) {
   });
 }
 
+/** Avatar do autor (desenho do Pedro). */
+export const AVATAR = '/img/avatar-pedro-96.webp';
+export const AVATAR_BIG = '/img/avatar-pedro-256.png';
+
+/** Linha "Por Pedro Rodrigues" com o avatar. */
+export function authorLine(prefix = 'Por', extra = '') {
+  return `<p class="byline"><img class="byline-avatar" src="${AVATAR}" width="28" height="28" alt="">${prefix} <a href="/sobre"><strong>Pedro Rodrigues</strong></a>${extra}</p>`;
+}
+
 /** Marcadores de um item (assuntos e ano), com link para a página de cada um. */
 export function tagChips(labels = []) {
   if (!labels.length) return '';
@@ -423,6 +432,7 @@ export function gamePage(g, posts, origin, { admin = false, home = '/', labels =
       <header class="game-head">
         <p class="crumbs"><a href="/c">Coberturas</a> · ${esc(fmtDate(g.started_at))}</p>
         <h1 class="page-title">${esc(g.title)}</h1>
+        ${authorLine('Cobertura de')}
       </header>
       <aside class="game-side">
         ${scoreboard(g)}

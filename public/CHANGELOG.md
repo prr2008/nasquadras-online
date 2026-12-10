@@ -2,6 +2,14 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.39 — 10/12/2026
+
+- **Avatar do Pedro** (o desenho feito por um amigo) no site:
+  - **Cabeçalho:** ao lado do título "Nas Quadras", no lugar da bolinha laranja.
+  - **Assinatura:** ao lado do nome nos textos do blog ("Por Pedro Rodrigues") e nas coberturas ("Cobertura de Pedro Rodrigues"). O nome leva para a página Sobre.
+  - **Sobre:** o desenho inteiro, em destaque no topo da página.
+- O avatar também entrou nos dados de autor que o Google lê nos textos do blog.
+
 ## 1.38 — 07/12/2026
 
 - **Marcadores** no Blog, nas Coberturas, na Coluna JB e no Podcast:

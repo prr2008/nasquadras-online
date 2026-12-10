@@ -396,3 +396,13 @@ img, video { max-width: 100%; display: block; }
 .tag-item-body { display: grid; gap: 4px; min-width: 0; }
 .tag-item-body .card-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 520px) { .tag-item { grid-template-columns: 88px minmax(0, 1fr); } .tag-item img, .tag-item .card-ph { width: 88px; height: 64px; } }
+
+/* Avatar do Pedro (desenho): cabeçalho, assinatura dos textos e página Sobre */
+.brand-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 2px var(--accent); background: #f6e3cc; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.byline a { color: inherit; text-decoration: none; }
+.byline a:hover strong { text-decoration: underline; }
+.byline-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; background: #f6e3cc; }
+.game-head .byline { margin: 6px 0 0; }
+.about-portrait { display: block; width: 240px; max-width: 70%; height: auto; border-radius: 50%; margin: 8px auto 24px; box-shadow: 0 0 0 4px var(--panel), 0 0 0 6px var(--accent); background: #f6e3cc; }
+@media (max-width: 520px) { .brand-avatar { width: 28px; height: 28px; } }

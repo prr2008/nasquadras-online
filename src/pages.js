@@ -1,6 +1,6 @@
 // Páginas do site principal: Início, Blog, artigo, categoria, páginas fixas, RSS e sitemap.
 
-import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar, tagChips } from './site.js';
+import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar, tagChips, authorLine, AVATAR_BIG } from './site.js';
 import { CATEGORIES, PAGES, categorySlug, excerpt, readingMinutes } from './blog.js';
 import { episodeLabel } from './zona.js';
 import { episodeTag, fmtDuration } from './podcast.js';
@@ -431,7 +431,7 @@ export function articlePage({ a, origin, admin = false, related = [], home = '/'
     description: excerpt(a),
     datePublished: a.published_at ? new Date(a.published_at).toISOString() : undefined,
     dateModified: new Date(a.updated_at).toISOString(),
-    author: { '@type': 'Person', name: 'Pedro Rodrigues' },
+    author: { '@type': 'Person', name: 'Pedro Rodrigues', url: `${origin}/sobre`, image: `${origin}${AVATAR_BIG}` },
     image: a.cover_key ? coverUrl(origin, a.cover_key) : undefined,
     mainEntityOfPage: `${origin}/blog/${a.slug}`,
   };
@@ -448,7 +448,7 @@ export function articlePage({ a, origin, admin = false, related = [], home = '/'
       <p class="crumbs"><a href="/blog">Blog</a> · <a href="/blog/categoria/${categorySlug(a.category)}">${esc(a.category)}</a></p>
       <h1 class="article-title">${esc(a.title)}</h1>
       ${a.summary ? `<p class="lede">${esc(a.summary)}</p>` : ''}
-      <p class="byline">Por <strong>Pedro Rodrigues</strong> · ${esc(when)}${updated} · ${readingMinutes(a.body_html)} min de leitura</p>
+      ${authorLine('Por', ` · ${esc(when)}${updated} · ${readingMinutes(a.body_html)} min de leitura`)}
       ${a.cover_key ? `<img class="article-cover" src="/m/${esc(a.cover_key)}" alt=""${coverSize ? ` width="${coverSize.width}" height="${coverSize.height}"` : ''} fetchpriority="high">` : ''}
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}
       <div class="article-body prose">${a.body_html}</div>
@@ -492,6 +492,7 @@ export function staticPage({ page, slug, origin, admin = false, home = '/', supp
     home,
     body: `<article class="article">
       <h1 class="article-title">${esc(page.title)}</h1>
+      ${slug === 'sobre' ? '<img class="about-portrait" src="/img/pedro-desenho-480.webp" width="240" height="240" alt="Desenho de Pedro Rodrigues, de óculos e camisa polo preta">' : ''}
       <div class="article-body prose">${body}</div>
       ${admin ? `<p class="admin-note"><a href="/app#paginas/${slug}">Editar no app</a></p>` : ''}
     </article>
