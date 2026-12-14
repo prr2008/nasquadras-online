@@ -290,3 +290,8 @@ dialog.wide { max-width: min(96vw, 760px); width: 100%; }
 .changelog h3:first-of-type { margin-top: 4px; }
 .changelog ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .changelog p { margin: 0 0 8px; color: var(--muted); }
+
+/* Aviso de sem conexão (app aberto quando o sinal cai) */
+.offline-bar { position: sticky; top: 0; z-index: 1000; background: var(--warn); color: #1a1200;
+  font: 600 .9rem/1.35 var(--body); text-align: center; padding: 8px 14px; }
+.offline-bar[hidden] { display: none; }

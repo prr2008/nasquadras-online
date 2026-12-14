@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sem conexão · Nas Quadras</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+      background: #0f1115; color: #e8eaed; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+      padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); text-align: center; }
+    main { max-width: 340px; }
+    img { width: 96px; height: 96px; border-radius: 50%; border: 3px solid #ff7a1a; }
+    h1 { font-size: 1.5rem; margin: 18px 0 6px; letter-spacing: .01em; }
+    p { color: #a6abb3; margin: 0 0 22px; }
+    button { appearance: none; border: 0; border-radius: 999px; background: #ff7a1a; color: #0f1115;
+      font: 600 1rem/1 inherit; padding: 14px 26px; cursor: pointer; }
+    small { display: block; margin-top: 18px; color: #6f757e; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/img/app-icon-192.png" width="96" height="96" alt="">
+    <h1>Sem conexão</h1>
+    <p>O sinal caiu ou o Wi-Fi do ginásio não está ajudando. Assim que a internet voltar, o app abre sozinho.</p>
+    <button type="button" id="retry">Tentar de novo</button>
+    <small>Nada do que já foi publicado se perdeu.</small>
+  </main>
+  <script>
+    const go = () => location.reload();
+    document.getElementById('retry').addEventListener('click', go);
+    addEventListener('online', go);
+  </script>
+</body>
+</html>

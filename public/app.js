@@ -27,6 +27,7 @@ const state = {
 
 // ---------- API ----------
 async function api(path, data, method = data === undefined ? 'GET' : 'POST') {
+  if (!navigator.onLine) throw new Error('Sem conexão. Tente de novo quando o sinal voltar.');
   const res = await fetch(path, {
     method,
     headers: data === undefined ? { 'X-NQ': '1' } : { 'Content-Type': 'application/json', 'X-NQ': '1' },
@@ -1248,3 +1249,15 @@ $('#changelog-open').addEventListener('click', async () => {
     $('#account-dialog').addEventListener('close', () => $('#account-dialog').classList.remove('wide'), { once: true });
   } catch { toast('Não consegui abrir as novidades.'); }
 });
+
+// ---------- App instalado (Tela de Início) e aviso de sem conexão ----------
+(() => {
+  const bar = document.getElementById('offline-bar');
+  const sync = () => { if (bar) bar.hidden = navigator.onLine; };
+  addEventListener('online', sync);
+  addEventListener('offline', sync);
+  sync();
+  if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+})();
