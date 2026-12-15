@@ -137,6 +137,7 @@ function team(raw, side, names, byQuarter) {
     fouls: n(s.A_FOUL),
     reb: n(s.REB),
     ast: n(s.AS),
+    tov: Math.max(n(s.TO), players.reduce((t, p) => t + p.tov, 0)), // erros (turnovers) do time
     three: { made: n(s.FG3M), att: n(s.FG3A) },
     score: n(raw.Score ?? s.PTS),
     players,

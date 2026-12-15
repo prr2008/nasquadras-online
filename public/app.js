@@ -525,6 +525,19 @@ function lnbSnippet(kind) {
       const lines = [line('home', H), line('away', A)].filter(Boolean);
       return lines.length ? `📋 Líderes\n${lines.join('\n')}\n` : '';
     }
+    case 'erros': {
+      // Erros (turnovers) de cada time, com quem mais errou em cada lado.
+      const who = (side) => {
+        const l = g.leaders[side].tov || [];
+        if (!l.length) return '';
+        const best = l.filter((p) => p.value === l[0].value).map((p) => p.name);
+        return `${best.length > 1 ? `${best.slice(0, -1).join(', ')} e ${best.at(-1)}` : best[0]} ${l[0].value}`;
+      };
+      const h = g.home.tov ?? 0;
+      const a = g.away.tov ?? 0;
+      const detail = [[H, who('home')], [A, who('away')]].filter(([, t]) => t).map(([s, t]) => `${s}: ${t}`).join(' · ');
+      return `🔄 Erros: ${H} ${h} x ${a} ${A}\n${detail ? `Mais erros — ${detail}\n` : ''}`;
+    }
     case 'destaques': {
       // O mesmo jogador liderando mais de uma estatística aparece uma vez só:
       // "Vini Chagas 27 pts e 9 reb · Vithinho 8 ast".

@@ -145,3 +145,14 @@ test('descobre o ID a partir do link da página do jogo', async () => {
   assert.equal(await resolveMatchId('27133'), '27133');
   await assert.rejects(resolveMatchId('https://exemplo.com/jogo'), /lnb\.com\.br/);
 });
+
+test('erros (turnovers) do time: total da LNB ou soma dos jogadores', () => {
+  const withTeam = normalizeGame({ ...raw, equipe1: { ...raw.equipe1, er: ['14'] } });
+  assert.equal(withTeam.home.tov, 14);
+  const r2 = structuredClone(raw);
+  r2.jogadores[0].er = ['3', '1', '0', '2', '0'];
+  r2.jogadores[1].er = ['2', '0', '1', '1', '0'];
+  const g = normalizeGame(r2);
+  assert.equal(g.home.tov, 5);
+  assert.equal(g.away.tov, 0);
+});

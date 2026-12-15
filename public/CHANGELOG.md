@@ -2,6 +2,9 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.41 — 15/12/2026
+- Novo atalho "🔄 Erros" nos jogos vinculados (LNB e FIBA): total de erros (turnovers) de cada time, com quem mais errou em cada lado.
+
 ## 1.40 — 14/12/2026
 - O app agora pode ser instalado no iPhone como aplicativo: no Safari, Compartilhar → Adicionar à Tela de Início.
 - Ícone do app com o seu avatar.

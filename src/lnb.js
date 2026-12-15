@@ -136,6 +136,9 @@ function team(raw, side, players) {
     fouls: first(at(raw.faltas)),
     reb: rebTotal(at(raw.reb)),
     ast: first(at(raw.ass)),
+    // Erros (turnovers) do time: o total da LNB inclui os erros coletivos
+    // (ex.: 24 segundos); sem ele, soma os dos jogadores.
+    tov: Math.max(first(at(raw.er)), roster.reduce((t, p) => t + p.tov, 0)),
     three: madeAtt(at(raw.p3)),
     players: roster,
   };
