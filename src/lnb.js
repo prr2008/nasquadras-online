@@ -118,6 +118,7 @@ function team(raw, side, players) {
       blk: first(at(p.to)),
       tov: first(at(p.er)), // erros (turnovers)
       three: madeAtt(at(p.p3)),
+      ft: madeAtt(at(p.ll)), // lances livres (coluna LL% do box score)
       eff: first(at(p.ef)),
       // por quarto: índice 0 = 1º quarto
       byQuarter: (Array.isArray(p.pontos) ? p.pontos.slice(1) : []).map((v, i) => ({
@@ -140,6 +141,9 @@ function team(raw, side, players) {
     // (ex.: 24 segundos); sem ele, soma os dos jogadores.
     tov: Math.max(first(at(raw.er)), roster.reduce((t, p) => t + p.tov, 0)),
     three: madeAtt(at(raw.p3)),
+    // Lances livres do time; sem o total da LNB, soma os dos jogadores.
+    ft: raw.ll != null ? madeAtt(at(raw.ll))
+      : roster.reduce((t, p) => ({ made: t.made + p.ft.made, att: t.att + p.ft.att }), { made: 0, att: 0 }),
     players: roster,
   };
 }

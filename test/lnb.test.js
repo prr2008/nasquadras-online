@@ -156,3 +156,12 @@ test('erros (turnovers) do time: total da LNB ou soma dos jogadores', () => {
   assert.equal(g.home.tov, 5);
   assert.equal(g.away.tov, 0);
 });
+
+test('lances livres do time: total da LNB (ll) ou soma dos jogadores', () => {
+  const g = normalizeGame({ ...raw, equipe1: { ...raw.equipe1, ll: ['17/22 (77.3)'] } });
+  assert.deepEqual(g.home.ft, { made: 17, att: 22 });
+  const r2 = structuredClone(raw);
+  r2.jogadores[0].ll = ['5/6 (83.3)'];
+  r2.jogadores[1].ll = ['2/4 (50.0)'];
+  assert.deepEqual(normalizeGame(r2).home.ft, { made: 7, att: 10 });
+});

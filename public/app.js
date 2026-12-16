@@ -538,6 +538,15 @@ function lnbSnippet(kind) {
       const detail = [[H, who('home')], [A, who('away')]].filter(([, t]) => t).map(([s, t]) => `${s}: ${t}`).join(' · ');
       return `🔄 Erros: ${H} ${h} x ${a} ${A}\n${detail ? `Mais erros — ${detail}\n` : ''}`;
     }
+    case 'lances': {
+      // Lances livres de cada time: convertidos/tentados e aproveitamento.
+      const ft = (t, short) => {
+        const { made = 0, att = 0 } = t.ft || {};
+        const pct = att ? `${(made / att * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : '—';
+        return `${short} ${made}/${att} (${pct})`;
+      };
+      return `🎯 Lances livres: ${ft(g.home, H)} · ${ft(g.away, A)}\n`;
+    }
     case 'destaques': {
       // O mesmo jogador liderando mais de uma estatística aparece uma vez só:
       // "Vini Chagas 27 pts e 9 reb · Vithinho 8 ast".

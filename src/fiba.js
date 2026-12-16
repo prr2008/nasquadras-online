@@ -122,6 +122,7 @@ function team(raw, side, names, byQuarter) {
       blk: n(s.BS),
       tov: n(s.TO), // erros (turnovers)
       three: { made: n(s.FG3M), att: n(s.FG3A) },
+      ft: { made: n(s.FTM), att: n(s.FTA) },
       eff: n(s.EFF),
       byQuarter: byQuarter.get(pid) || [],
     };
@@ -139,6 +140,7 @@ function team(raw, side, names, byQuarter) {
     ast: n(s.AS),
     tov: Math.max(n(s.TO), players.reduce((t, p) => t + p.tov, 0)), // erros (turnovers) do time
     three: { made: n(s.FG3M), att: n(s.FG3A) },
+    ft: { made: n(s.FTM), att: n(s.FTA) }, // lances livres do time
     score: n(raw.Score ?? s.PTS),
     players,
   };
