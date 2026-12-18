@@ -2,6 +2,9 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.43 — 17/12/2026
+- Coberturas: novo "Enquadramento da capa". Depois de escolher a foto, arraste o retângulo (ou toque na foto) para escolher a parte que aparece no site, com prévia de como fica nos cartões e na lista do Início.
+
 ## 1.42 — 15/12/2026
 - Novo atalho "🎯 Lances livres" nos jogos vinculados (LNB e FIBA): convertidos/tentados e aproveitamento de cada time.
 

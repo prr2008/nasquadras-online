@@ -228,3 +228,20 @@ button.danger { background: transparent; border: 1px solid var(--bad); border-ra
 .tag-toggle[aria-pressed="true"]::before { content: "✓ "; }
 .tag-picker.inline { margin: 4px 0 2px; }
 .tag-picker.inline .tag-toggle { padding: 3px 9px; font-size: 12px; }
+
+/* Enquadramento da capa da cobertura */
+.cov-frame-box { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.cov-frame-box h4 { margin: 0 0 4px; font-size: 15px; }
+.cov-frame { position: relative; width: fit-content; max-width: 100%; margin: 10px auto 0; border-radius: 10px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.cov-frame:active { cursor: grabbing; }
+.cov-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cov-frame img { display: block; width: auto; height: auto; max-width: min(100%, 520px); max-height: 60vh; pointer-events: none; }
+.cov-frame-rect { position: absolute; border: 3px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0,0,0,.55); pointer-events: none; transition: top .05s, left .05s; }
+.cov-frame-label { margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+.cov-frame-previews { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.cov-frame-previews figure { margin: 0; }
+.cov-frame-previews img { display: block; object-fit: cover; border-radius: 8px; background: var(--panel-2); }
+#cov-prev-wide { width: 220px; aspect-ratio: 16 / 9; }
+#cov-prev-thumb { width: 112px; aspect-ratio: 4 / 3; }
+.cov-frame-previews figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.cov-frame-actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }

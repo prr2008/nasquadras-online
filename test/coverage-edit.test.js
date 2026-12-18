@@ -65,3 +65,28 @@ test('apagar a cobertura remove a página e os posts', async () => {
   assert.deepEqual(await site.getPosts(env, slug), []);
   assert.ok(!(await site.deleteGame(env, slug)));
 });
+
+test('enquadramento da capa: salva, valida, gera o estilo e volta ao centro ao trocar a foto', async () => {
+  const { env, slug } = await setup();
+  assert.equal(site.parseCoverPos('50 20'), '50 20');
+  assert.equal(site.parseCoverPos('33.4% 120%'), '33 100');
+  assert.equal(site.parseCoverPos('cima'), null);
+  assert.equal(site.coverStyle('50 20'), ' style="object-position:50% 20%"');
+  assert.equal(site.coverStyle('50 50'), '', 'centro não precisa de estilo');
+  assert.equal(site.coverStyle('x" onload="1'), '', 'valor estranho não vai para o HTML');
+
+  assert.equal(await site.setCoverPos(env, slug, '50 15'), true);
+  assert.equal((await site.getGame(env, slug)).cover_pos, '50 15');
+  await assert.rejects(site.setCoverPos(env, slug, 'topo'), /inválido/);
+  assert.equal(await site.setCoverPos(env, 'nao-existe', '50 10'), false);
+
+  const cur = (await site.getGame(env, slug)).cover_key;
+  await site.setCover(env, slug, cur);
+  assert.equal((await site.getGame(env, slug)).cover_pos, '50 15', 'mesma foto mantém o enquadramento');
+  await site.setCover(env, slug, 'c.jpg');
+  assert.equal((await site.getGame(env, slug)).cover_pos, null, 'foto nova começa centralizada');
+
+  await site.setCoverPos(env, slug, '40 30');
+  const html = site.indexPage([{ ...(await site.getGame(env, slug)), n_posts: 2 }], 'https://nasquadras.online');
+  assert.match(html, /object-position:40% 30%/);
+});

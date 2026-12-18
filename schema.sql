@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS games (
   status      TEXT NOT NULL DEFAULT 'live', -- live | ended
   started_at  INTEGER NOT NULL,          -- epoch ms
   updated_at  INTEGER NOT NULL,
-  cover_key   TEXT                       -- primeira foto, usada na prévia de compartilhamento
+  cover_key   TEXT,                      -- primeira foto, usada na prévia de compartilhamento
+  cover_pos   TEXT                       -- enquadramento da capa: "x y" em % (ex.: "50 20"); vazio = centro
 );
 
 CREATE TABLE IF NOT EXISTS posts (

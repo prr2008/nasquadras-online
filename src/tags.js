@@ -125,7 +125,7 @@ export async function itemsFor(env, slug) {
     for (const r of results || []) {
       items.push({
         kind, label: k.label, id: String(r[k.id]), title: r.title, url: k.url(r), external: Boolean(k.external),
-        image: k.image(r), date: r[k.date], summary: r.summary || '',
+        image: k.image(r), pos: r.cover_pos || null, date: r[k.date], summary: r.summary || '',
       });
     }
   }

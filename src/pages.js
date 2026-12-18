@@ -1,6 +1,6 @@
 // Páginas do site principal: Início, Blog, artigo, categoria, páginas fixas, RSS e sitemap.
 
-import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar, tagChips, authorLine, AVATAR_BIG } from './site.js';
+import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar, tagChips, authorLine, AVATAR_BIG, coverStyle } from './site.js';
 import { CATEGORIES, PAGES, categorySlug, excerpt, readingMinutes } from './blog.js';
 import { episodeLabel } from './zona.js';
 import { episodeTag, fmtDuration } from './podcast.js';
@@ -24,7 +24,7 @@ function coverageCard(g) {
   const live = g.status === 'live' && g.period !== 'FINAL';
   const score = g.home ? `${esc(g.home)} <b>${g.home_score ?? 0}</b> x <b>${g.away_score ?? 0}</b> ${esc(g.away)}` : esc(g.title);
   return `<a class="card" href="/c/${esc(g.slug)}">
-    ${g.cover_key ? `<img loading="lazy" src="/m/${esc(g.cover_key)}" alt="">` : '<div class="card-ph" aria-hidden="true"></div>'}
+    ${g.cover_key ? `<img loading="lazy" src="/m/${esc(g.cover_key)}" alt=""${coverStyle(g.cover_pos)}>` : '<div class="card-ph" aria-hidden="true"></div>'}
     <div class="card-body">
       <span class="card-date">${shortDate(g.started_at)}${live ? ' · <span class="live-dot">ao vivo</span>' : ''}</span>
       <strong>${esc(g.title)}</strong>
@@ -51,7 +51,7 @@ function featureCoverage(games) {
   return `<section class="feature">
     ${head}
     <a class="feature-main" href="/c/${esc(main.slug)}">
-      ${main.cover_key ? `<img src="/m/${esc(main.cover_key)}" alt="" loading="lazy">` : '<div class="card-ph feature-ph" aria-hidden="true"><span class="ball"></span></div>'}
+      ${main.cover_key ? `<img src="/m/${esc(main.cover_key)}" alt="" loading="lazy"${coverStyle(main.cover_pos)}>` : '<div class="card-ph feature-ph" aria-hidden="true"><span class="ball"></span></div>'}
       <div class="feature-body">
         <span class="card-date">${shortDate(main.started_at)} ${status}</span>
         <strong>${esc(main.title)}</strong>
@@ -92,7 +92,7 @@ export function latestItems({ games = [], columns = [], articles = [], podcasts 
   const items = [
     ...games.filter((g) => g && g !== skip).map((g) => ({
       kind: 'Cobertura', date: g.started_at, title: g.title, href: `/c/${g.slug}`,
-      img: g.cover_key ? `/m/${g.cover_key}` : '', score: score(g),
+      img: g.cover_key ? `/m/${g.cover_key}` : '', pos: g.cover_pos || null, score: score(g),
       cta: `${g.n_posts ? `${g.n_posts} posts · ` : ''}Ver a cobertura →`,
     })),
     ...columns.map((c) => ({
@@ -120,7 +120,7 @@ function coverLink(i, cls, body) {
 function coverSection(items) {
   if (!items.length) return '';
   const [main, ...rest] = items;
-  const img = (i, eager) => (i.img ? `<img src="${esc(i.img)}" alt=""${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>` : '<div class="card-ph cover-ph" aria-hidden="true"><span class="ball"></span></div>');
+  const img = (i, eager) => (i.img ? `<img src="${esc(i.img)}" alt=""${eager ? ' fetchpriority="high"' : ' loading="lazy"'}${coverStyle(i.pos)}>` : '<div class="card-ph cover-ph" aria-hidden="true"><span class="ball"></span></div>');
   const meta = (i) => `<span class="card-date"><span class="cover-kind">${esc(i.kind)}</span> · ${shortDate(i.date)}</span>`;
   const mainCard = coverLink(main, 'cover-main', `${img(main, true)}
       <div class="cover-body">
@@ -655,7 +655,7 @@ const countText = (k, n) => ({
 
 function tagItemCard(it) {
   return `<a class="tag-item" href="${esc(it.url)}"${it.external ? ' target="_blank" rel="noopener"' : ''}>
-    ${it.image ? `<img loading="lazy" src="${esc(it.image)}" alt="">` : '<div class="card-ph" aria-hidden="true"></div>'}
+    ${it.image ? `<img loading="lazy" src="${esc(it.image)}" alt=""${coverStyle(it.pos)}>` : '<div class="card-ph" aria-hidden="true"></div>'}
     <span class="tag-item-body">
       <span class="card-date">${esc(KIND_ICON[it.kind] || it.label)} · ${shortDate(it.date)}</span>
       <strong>${esc(it.title)}</strong>

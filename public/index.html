@@ -436,6 +436,23 @@
         <section class="cov-block">
           <h3>Capa <small>(toque numa foto para usar como capa)</small></h3>
           <div id="cov-photos" class="cov-photos"></div>
+          <div id="cov-frame-box" class="cov-frame-box" hidden>
+            <h4>Enquadramento da capa</h4>
+            <p class="pod-info">Arraste o retângulo (ou toque na foto) para escolher a parte que aparece no site. O que fica fora do retângulo é cortado.</p>
+            <div id="cov-frame" class="cov-frame" role="slider" tabindex="0" aria-label="Enquadramento da capa (use as setas)">
+              <img id="cov-frame-img" alt="" draggable="false">
+              <div id="cov-frame-rect" class="cov-frame-rect" aria-hidden="true"></div>
+            </div>
+            <p class="cov-frame-label">Como fica no site</p>
+            <div class="cov-frame-previews">
+              <figure><img id="cov-prev-wide" alt=""><figcaption>Destaque e cartões</figcaption></figure>
+              <figure><img id="cov-prev-thumb" alt=""><figcaption>Lista do Início</figcaption></figure>
+            </div>
+            <div class="cov-frame-actions">
+              <button type="button" id="cov-frame-save" class="primary" disabled>Salvar enquadramento</button>
+              <button type="button" id="cov-frame-center" class="ghost small">Centralizar</button>
+            </div>
+          </div>
         </section>
 
         <section class="cov-block">
@@ -509,7 +526,7 @@
     </section>
 
     <footer class="foot">
-      <button id="changelog-open" type="button" class="link small">Novidades · v1.42</button>
+      <button id="changelog-open" type="button" class="link small">Novidades · v1.43</button>
       <button id="logout" type="button" class="link small">Sair</button>
     </footer>
   </main>

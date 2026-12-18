@@ -108,12 +108,39 @@ export async function addPost(env, slug, { text = '', media = [], game = null, l
   return { id: res.meta.last_row_id, slug };
 }
 
+/** Enquadramento da capa: "x y" em porcentagem (0 a 100). Vazio = centro da foto. */
+export function parseCoverPos(v) {
+  const m = String(v ?? '').trim().match(/^(\d{1,3}(?:\.\d+)?)%?\s+(\d{1,3}(?:\.\d+)?)%?$/);
+  if (!m) return null;
+  const x = Math.min(100, Math.round(Number(m[1])));
+  const y = Math.min(100, Math.round(Number(m[2])));
+  return `${x} ${y}`;
+}
+
+/** Atributo style com o enquadramento escolhido (para <img> com object-fit: cover). */
+export function coverStyle(pos) {
+  const p = parseCoverPos(pos);
+  if (!p || p === '50 50') return '';
+  const [x, y] = p.split(' ');
+  return ` style="object-position:${x}% ${y}%"`;
+}
+
+/** Salva o enquadramento da capa da cobertura (null volta para o centro). */
+export async function setCoverPos(env, slug, pos) {
+  const p = pos == null || pos === '' ? null : parseCoverPos(pos);
+  if (pos != null && pos !== '' && !p) throw new Error('Enquadramento inválido.');
+  const r = await env.DB.prepare('UPDATE games SET cover_pos = ?, updated_at = ? WHERE slug = ?').bind(p, Date.now(), slug).run();
+  return r.meta.changes > 0;
+}
+
 /** Troca a foto de capa da cobertura (precisa ser uma foto dos posts dela). */
 export async function setCover(env, slug, key) {
   const { results } = await env.DB.prepare('SELECT media FROM posts WHERE game_slug = ?').bind(slug).all();
   const ok = results.some((r) => parseMedia(r.media).some((m) => m.kind === 'image' && m.key === key));
   if (!ok) return false;
-  const r = await env.DB.prepare('UPDATE games SET cover_key = ?, updated_at = ? WHERE slug = ?').bind(key, Date.now(), slug).run();
+  // Foto nova começa centralizada; o enquadramento da anterior não vale para ela.
+  const r = await env.DB.prepare('UPDATE games SET cover_key = ?, cover_pos = CASE WHEN cover_key = ? THEN cover_pos ELSE NULL END, updated_at = ? WHERE slug = ?')
+    .bind(key, key, Date.now(), slug).run();
   return r.meta.changes > 0;
 }
 
@@ -138,7 +165,7 @@ export async function fixCover(env, slug) {
   const { results } = await env.DB.prepare('SELECT media FROM posts WHERE game_slug = ? ORDER BY id').bind(slug).all();
   const images = results.flatMap((r) => parseMedia(r.media)).filter((m) => m.kind === 'image').map((m) => m.key);
   if (g.cover_key && images.includes(g.cover_key)) return;
-  await env.DB.prepare('UPDATE games SET cover_key = ?, updated_at = ? WHERE slug = ?').bind(images[0] || null, Date.now(), slug).run();
+  await env.DB.prepare('UPDATE games SET cover_key = ?, cover_pos = NULL, updated_at = ? WHERE slug = ?').bind(images[0] || null, Date.now(), slug).run();
 }
 
 /** Muda título, times, placar, período e situação. O endereço (slug) não muda, para não quebrar links. */
@@ -347,7 +374,7 @@ export function indexPage(games, origin, { home = '/' } = {}) {
     const score = g.home ? `${esc(g.home)} <b>${g.home_score ?? 0}</b> x <b>${g.away_score ?? 0}</b> ${esc(g.away)}` : esc(g.title);
     const live = g.status === 'live' && g.period !== 'FINAL';
     return `<a class="card" href="/c/${esc(g.slug)}">
-      ${g.cover_key ? `<img loading="lazy" src="/m/${esc(g.cover_key)}" alt="">` : '<div class="card-ph" aria-hidden="true"></div>'}
+      ${g.cover_key ? `<img loading="lazy" src="/m/${esc(g.cover_key)}" alt=""${coverStyle(g.cover_pos)}>` : '<div class="card-ph" aria-hidden="true"></div>'}
       <div class="card-body">
         <span class="card-date">${fmtShortDate(g.started_at)}${live ? ' · <span class="live-dot">ao vivo</span>' : ''}</span>
         <strong>${esc(g.title)}</strong>

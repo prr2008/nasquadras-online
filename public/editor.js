@@ -1122,7 +1122,7 @@ async function listCoverages() {
     const live = g.status === 'live' && g.period !== 'FINAL';
     const score = g.home && g.away ? `${esc(g.home)} ${g.home_score ?? 0} x ${g.away_score ?? 0} ${esc(g.away)}` : '';
     return `<li><a href="#coberturas/${encodeURIComponent(g.slug)}">
-      ${g.cover_key ? `<img src="/m/${esc(g.cover_key)}" alt="" loading="lazy">` : '<span class="cov-ph" aria-hidden="true">🏀</span>'}
+      ${g.cover_key ? `<img src="/m/${esc(g.cover_key)}" alt="" loading="lazy"${g.cover_pos ? ` style="object-position:${esc(g.cover_pos.split(' ').map((v) => `${Number(v)}%`).join(' '))}"` : ''}>` : '<span class="cov-ph" aria-hidden="true">🏀</span>'}
       <span class="info">
         <strong>${esc(g.title)}</strong>
         <span class="meta">${fmtDate(g.started_at)} · ${g.n_posts} post${g.n_posts === 1 ? '' : 's'}${score ? ` · ${score}` : ''}</span>
@@ -1160,6 +1160,8 @@ function renderCoverage() {
       <img src="/m/${esc(m.key)}" alt="${esc(m.alt || '')}" loading="lazy">
       ${m.key === g.cover_key ? '<span class="badge">Capa ✓</span>' : ''}
     </button>`).join('') || '<p class="pod-info">Esta cobertura não tem fotos.</p>';
+
+  renderCoverFrame();
 
   $('#cov-posts').innerHTML = posts.map((p) => `
     <article class="cov-post" data-id="${p.id}">
@@ -1203,10 +1205,101 @@ $('#cov-photos').addEventListener('click', async (ev) => {
   if (!b || b.classList.contains('on')) return;
   try {
     await NQ().api(`/api/site/game/${encodeURIComponent(covState.game.slug)}/cover`, { key: b.dataset.key }, 'PUT');
+    if (covState.game.cover_key !== b.dataset.key) covState.game.cover_pos = null;
     covState.game.cover_key = b.dataset.key;
     renderCoverage();
     NQ().toast('Capa trocada. Ela aparece na página e nos links compartilhados.');
   } catch (err) { NQ().toast(err.message); }
+});
+
+// ---------- Enquadramento da capa ----------
+// A capa aparece cortada em 16:9 (destaque e cartões) e 4:3 (lista do Início).
+// O ponto escolhido vira object-position "x% y%" no site.
+const FRAME_RATIO = 16 / 9;
+const frame = { pos: [50, 50], saved: '50 50', ratio: 0 };
+
+function renderCoverFrame() {
+  const g = covState?.game;
+  const box = $('#cov-frame-box');
+  if (!g?.cover_key) { box.hidden = true; return; }
+  box.hidden = false;
+  const src = `/m/${g.cover_key}`;
+  const [x, y] = String(g.cover_pos || '50 50').split(' ').map(Number);
+  frame.pos = [Number.isFinite(x) ? x : 50, Number.isFinite(y) ? y : 50];
+  frame.saved = frame.pos.join(' ');
+  const img = $('#cov-frame-img');
+  for (const id of ['#cov-prev-wide', '#cov-prev-thumb']) $(id).src = src;
+  const ready = () => { frame.ratio = img.naturalWidth / img.naturalHeight || 0; drawFrame(); };
+  if (img.getAttribute('src') !== src) { img.onload = ready; img.src = src; } else ready();
+}
+
+function drawFrame() {
+  const rect = $('#cov-frame-rect');
+  const r = frame.ratio;
+  if (!r) return;
+  const [x, y] = frame.pos;
+  if (r < FRAME_RATIO) { // foto mais alta: o corte sobe e desce
+    const h = (r / FRAME_RATIO) * 100;
+    Object.assign(rect.style, { left: '0%', width: '100%', height: `${h}%`, top: `${(y / 100) * (100 - h)}%` });
+  } else { // foto mais larga: o corte vai para os lados
+    const w = (FRAME_RATIO / r) * 100;
+    Object.assign(rect.style, { top: '0%', height: '100%', width: `${w}%`, left: `${(x / 100) * (100 - w)}%` });
+  }
+  const css = `${frame.pos[0]}% ${frame.pos[1]}%`;
+  $('#cov-prev-wide').style.objectPosition = css;
+  $('#cov-prev-thumb').style.objectPosition = css;
+  $('#cov-frame-save').disabled = frame.pos.join(' ') === frame.saved;
+}
+
+// Centro do retângulo no ponto tocado (0..1 em cada eixo) → posição em %.
+function frameAt(cx, cy) {
+  const r = frame.ratio;
+  if (!r) return;
+  const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
+  if (r < FRAME_RATIO) {
+    const h = r / FRAME_RATIO;
+    frame.pos = [50, h >= 1 ? 50 : clamp(((cy - h / 2) / (1 - h)) * 100)];
+  } else {
+    const w = FRAME_RATIO / r;
+    frame.pos = [w >= 1 ? 50 : clamp(((cx - w / 2) / (1 - w)) * 100), 50];
+  }
+  drawFrame();
+}
+
+{
+  const el = $('#cov-frame');
+  let dragging = false;
+  const move = (ev) => {
+    const b = el.getBoundingClientRect();
+    frameAt((ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height);
+  };
+  el.addEventListener('pointerdown', (ev) => { dragging = true; el.setPointerCapture(ev.pointerId); move(ev); ev.preventDefault(); });
+  el.addEventListener('pointermove', (ev) => { if (dragging) move(ev); });
+  const stop = () => { dragging = false; };
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointercancel', stop);
+  el.addEventListener('keydown', (ev) => {
+    const step = ev.shiftKey ? 10 : 2;
+    const d = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] }[ev.key];
+    if (!d) return;
+    ev.preventDefault();
+    frame.pos = [Math.max(0, Math.min(100, frame.pos[0] + d[0])), Math.max(0, Math.min(100, frame.pos[1] + d[1]))];
+    drawFrame();
+  });
+}
+
+$('#cov-frame-center').addEventListener('click', () => { frame.pos = [50, 50]; drawFrame(); });
+
+$('#cov-frame-save').addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  btn.disabled = true;
+  try {
+    const { pos } = await NQ().api(`/api/site/game/${encodeURIComponent(covState.game.slug)}/cover-pos`, { pos: frame.pos.join(' ') }, 'PUT');
+    covState.game.cover_pos = pos;
+    frame.saved = frame.pos.join(' ');
+    drawFrame();
+    NQ().toast('Enquadramento salvo. O site já mostra a capa com o novo corte.');
+  } catch (err) { NQ().toast(err.message); btn.disabled = false; }
 });
 
 // Post: habilita "Salvar" quando algo mudou.

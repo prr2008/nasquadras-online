@@ -543,6 +543,13 @@ async function handleApi(request, env, url) {
         const { key } = await body(request);
         return (await site.setCover(env, cov[1], String(key || ''))) ? json({ ok: true }) : fail('Foto não encontrada nesta cobertura.', 404);
       }
+      const cpos = pathname.match(/^\/api\/site\/game\/([a-z0-9-]+)\/cover-pos$/);
+      if (cpos && method === 'PUT') {
+        try {
+          const { pos } = await body(request);
+          return (await site.setCoverPos(env, cpos[1], pos)) ? json({ ok: true, pos: site.parseCoverPos(pos) }) : fail('Cobertura não encontrada.', 404);
+        } catch (err) { return fail(err.message, 400); }
+      }
       const del = pathname.match(/^\/api\/site\/post\/(\d+)$/);
       if (del && method === 'DELETE') {
         return (await site.deletePost(env, Number(del[1]))) ? json({ ok: true }) : fail('Post não encontrado.', 404);
