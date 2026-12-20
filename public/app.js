@@ -1288,28 +1288,50 @@ function renderMarkdown(md) {
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/`([^`]+)`/g, '<code>$1</code>');
   let html = '';
-  let inList = false;
+  let list = null; // 'ul' | 'ol'
+  let table = [];
+  const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+  const closeTable = () => {
+    if (!table.length) return;
+    const rows = table.filter((r) => !/^\|[\s:|-]+\|$/.test(r)).map((r) => r.replace(/^\||\|$/g, '').split('|').map((c) => inline(c.trim())));
+    const [head, ...body] = rows;
+    html += `<table><thead><tr>${head.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    table = [];
+  };
   for (const line of md.split('\n')) {
-    if (/^- /.test(line)) {
-      if (!inList) { html += '<ul>'; inList = true; }
-      html += `<li>${inline(line.slice(2))}</li>`;
+    if (/^\|.*\|\s*$/.test(line)) { closeList(); table.push(line.trim()); continue; }
+    closeTable();
+    const item = line.match(/^(- |\d+\. )(.*)$/);
+    if (item) {
+      const kind = item[1] === '- ' ? 'ul' : 'ol';
+      if (list !== kind) { closeList(); html += `<${kind}>`; list = kind; }
+      html += `<li>${inline(item[2])}</li>`;
       continue;
     }
-    if (inList) { html += '</ul>'; inList = false; }
+    closeList();
     if (/^## /.test(line)) html += `<h3>${inline(line.slice(3))}</h3>`;
     else if (/^# /.test(line)) continue; // o título já está no diálogo
     else if (line.trim()) html += `<p>${inline(line)}</p>`;
   }
-  return html + (inList ? '</ul>' : '');
+  closeList();
+  closeTable();
+  return html;
 }
 
-$('#changelog-open').addEventListener('click', async () => {
-  try {
-    const md = await (await fetch('/CHANGELOG.md', { cache: 'no-store' })).text();
-    openDialog('Novidades do Nas Quadras', `<div class="changelog">${renderMarkdown(md)}</div>`);
-    $('#account-dialog').classList.add('wide');
-    $('#account-dialog').addEventListener('close', () => $('#account-dialog').classList.remove('wide'), { once: true });
-  } catch { toast('Não consegui abrir as novidades.'); }
+/** Abre um .md de /public num diálogo largo (novidades, ajudas). */
+async function openMarkdownDialog(title, path) {
+  const md = await (await fetch(path, { cache: 'no-store' })).text();
+  openDialog(title, `<div class="changelog">${renderMarkdown(md)}</div>`);
+  $('#account-dialog').classList.add('wide');
+  $('#account-dialog').addEventListener('close', () => $('#account-dialog').classList.remove('wide'), { once: true });
+}
+
+$('#changelog-open').addEventListener('click', () => {
+  openMarkdownDialog('Novidades do Nas Quadras', '/CHANGELOG.md').catch(() => toast('Não consegui abrir as novidades.'));
+});
+
+$('#thread-x-help').addEventListener('click', () => {
+  openMarkdownDialog('Fio no X: como usar', '/ajuda-fio-x.md').catch(() => toast('Não consegui abrir a ajuda.'));
 });
 
 // ---------- App instalado (Tela de Início) e aviso de sem conexão ----------

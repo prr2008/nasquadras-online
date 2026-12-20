@@ -2,6 +2,10 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.45 — 20/12/2026
+- Ajuda do fio no X: o botão **?** na barra da cobertura explica o passo a passo do dia do jogo, o custo por post e a configuração das chaves.
+- As novidades e as ajudas agora mostram listas numeradas e tabelas.
+
 ## 1.44 — 20/12/2026
 - Fio da cobertura também no X: com a cobertura ativa e o X marcado, cada post vai direto pela API do X respondendo ao anterior (antes saía solto pelo Buffer).
 - Novo botão "🔗 Continuar fio no X" na barra da cobertura: cole o link do último post da abertura agendada no Buffer e o app continua o fio a partir dele.

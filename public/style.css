@@ -288,7 +288,10 @@ dialog.wide { max-width: min(96vw, 760px); width: 100%; }
 .changelog { max-height: 70vh; overflow-y: auto; font-size: 14px; line-height: 1.5; }
 .changelog h3 { font-family: var(--display); font-size: 20px; text-transform: uppercase; margin: 18px 0 6px; color: var(--accent); }
 .changelog h3:first-of-type { margin-top: 4px; }
-.changelog ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.changelog ul, .changelog ol { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 6px; }
+.changelog table { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 13px; }
+.changelog th, .changelog td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.changelog code { overflow-wrap: anywhere; }
 .changelog p { margin: 0 0 8px; color: var(--muted); }
 
 /* Aviso de sem conexão (app aberto quando o sinal cai) */
