@@ -2,6 +2,12 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.44 — 20/12/2026
+- Fio da cobertura também no X: com a cobertura ativa e o X marcado, cada post vai direto pela API do X respondendo ao anterior (antes saía solto pelo Buffer).
+- Novo botão "🔗 Continuar fio no X" na barra da cobertura: cole o link do último post da abertura agendada no Buffer e o app continua o fio a partir dele.
+- No fio direto do X vão texto e até 4 fotos; vídeo ainda não. Fora da cobertura, o X segue pelo Buffer.
+- O histórico mostra o link do post no X.
+
 ## 1.43 — 17/12/2026
 - Coberturas: novo "Enquadramento da capa". Depois de escolher a foto, arraste o retângulo (ou toque na foto) para escolher a parte que aparece no site, com prévia de como fica nos cartões e na lista do Início.
 

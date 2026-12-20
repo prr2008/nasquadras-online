@@ -129,6 +129,7 @@
           <span id="thread-meta" class="thread-meta"></span>
         </div>
         <label class="switch" title="Responder no fio"><input id="thread-reply" type="checkbox" checked><span></span></label>
+        <button id="thread-x" type="button" class="link small" hidden title="Liga a cobertura a um fio que já existe no X">🔗 Continuar fio no X</button>
         <button id="thread-stop" type="button" class="link small">Encerrar</button>
       </div>
     </section>
@@ -170,7 +171,7 @@
       <!-- VERSÃO PARA O X (aparece quando o texto passa de 280 ou ao tocar em "Editar texto do X") -->
       <button id="x-edit" type="button" class="link small x-edit" hidden>✏️ Editar texto do X</button>
       <div id="x-box" class="x-box" hidden>
-        <div class="x-head"><strong>Versão para o X</strong> <small>(vai pelo Buffer)</small></div>
+        <div class="x-head"><strong>Versão para o X</strong> <small id="x-via">(vai pelo Buffer)</small></div>
         <textarea id="x-text" rows="3" aria-label="Texto para o X"></textarea>
         <div class="x-foot">
           <button id="x-reset" type="button" class="link small">Usar o texto do post</button>
@@ -526,7 +527,7 @@
     </section>
 
     <footer class="foot">
-      <button id="changelog-open" type="button" class="link small">Novidades · v1.43</button>
+      <button id="changelog-open" type="button" class="link small">Novidades · v1.44</button>
       <button id="logout" type="button" class="link small">Sair</button>
     </footer>
   </main>

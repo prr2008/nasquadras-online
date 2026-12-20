@@ -18,7 +18,8 @@ Webapp para coberturas ao vivo: escreve uma vez e publica ao mesmo tempo no **Th
 - **Podcast** (`src/podcast.js`, tabela `podcast_episodes`, `/podcast` e `/podcast/<slug>`): lê o feed RSS do Spotify for Creators (`PODCAST_FEED`) a cada hora (minuto 37 da rotina), grava/atualiza os episódios e divulga um episódio novo por rodada no Threads, Bluesky, Mastodon e X. Na primeira leitura, tudo entra como já divulgado (`podcast:baseline` no KV); episódio com mais de 7 dias não é divulgado sozinho. App: aba Podcast (`/api/podcast`, `/sync`, `PUT /:id` esconder, `POST /:id/announce`).
 - **Mastodon** (`src/mastodon.js`, `POST /api/mastodon/post`): token de acesso da conta no segredo `MASTODON_TOKEN` (escopos `write:statuses write:media`; `read:accounts` para mostrar a conta), servidor em `MASTODON_INSTANCE`. Fio da cobertura com `in_reply_to_id` (1º público, respostas não listadas), até 4 fotos ou 1 vídeo (`/api/v2/media`, espera o processamento), acima de 500 caracteres vira fio numerado.
 - **Sequência agendada**: posts no mesmo horário saem em ordem (id), um por execução; depois de cada um, a rotina chama o próprio Worker pela ligação `SELF` (rota interna autenticada com `SESSION_SECRET`) para publicar o seguinte segundos depois, com limite de chamadas novo. Enquanto um post está saindo, a rotina de cada minuto espera. No X, cada post seguinte da sequência vai 1 min depois no Buffer.
-- **X pelo Buffer**: o destino *X* no compositor publica no X na hora, pela API do Buffer (modo "publicar agora"). Se o texto passar de 280 caracteres, aparece a *Versão para o X* para encurtar. Vale também para os agendados. O X recebe até 4 fotos ou 1 vídeo; não há fio no X (cada post sai solto).
+- **X pelo Buffer**: o destino *X* no compositor publica no X na hora, pela API do Buffer (modo "publicar agora"). Se o texto passar de 280 caracteres, aparece a *Versão para o X* para encurtar. Vale também para os agendados. O X recebe até 4 fotos ou 1 vídeo; pelo Buffer cada post sai solto.
+- **Fio no X (direto pela API)**: com as chaves `X_*` cadastradas, os posts com *X* marcado durante uma cobertura ativa vão direto pela API do X, cada um respondendo ao anterior. Se a abertura saiu antes pelo Buffer, toque em *🔗 Continuar fio no X* na barra da cobertura e cole o link do último post: o próximo post responde a ele. No fio direto vão texto e até 4 fotos (vídeo ainda não). Fora da cobertura, o X continua pelo Buffer.
 - **Zona de Conforto** (`/zona-de-conforto`): edições do programa com o player da playlist do Spotify. Na aba *Zona* do app, cola-se o link da playlist; número e data da edição são lidos do nome (oEmbed do Spotify).
 - **Spotify** (aba *Zona*): login PKCE (só `SPOTIFY_CLIENT_ID`, sem segredo); a partir da lista de músicas, busca cada faixa (com ranking e alternativas), cria a playlist pública (`POST /me/playlists` + `/items`) e publica a edição; importa as playlists antigas. Requer app no developer.spotify.com com o redirect `https://app.nasquadras.online/auth/spotify/callback`, dono Premium e o e-mail em *User Management*.
 - **Importação do WordPress** (Blog → *Importar posts do WordPress*): API pública do WordPress.com, em lotes de 3 posts (limite de chamadas do Worker); data original, fotos copiadas para o R2, players e posts do X/Instagram (scripts deles só nas páginas que precisam).
@@ -62,6 +63,8 @@ No Worker: **Settings → Variables and Secrets → Add**, sempre com o tipo **S
 | `THREADS_APP_SECRET` | A "Chave secreta do app" do Threads, no painel da Meta |
 | `BLUESKY_APP_PASSWORD` | A senha de app criada no Bluesky (nunca a senha principal) |
 | `BUFFER_API_KEY` | (opcional) Chave da API do Buffer, em publish.buffer.com → Settings → API. Só para mandar os agendados ao X |
+| `X_API_KEY`, `X_API_SECRET` | (opcional) "API Key and Secret" do app no developer.x.com → Projects & Apps → Keys and tokens. Para o fio da cobertura no X |
+| `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | (opcional) "Access Token and Secret" da conta @prr2008, gerados **depois** de pôr o app em *Read and write* (User authentication settings) |
 
 O ID do app do Threads e o usuário do Bluesky (`BLUESKY_HANDLE`) não são segredos e ficam no `wrangler.jsonc`. Variáveis comuns criadas só no painel podem sumir num deploy; por isso, tudo que não é segredo fica no repositório.
 
@@ -104,6 +107,7 @@ src/site.js      site: layout, menu e páginas das coberturas
 src/pages.js     site: início, blog, artigo, páginas fixas, RSS e sitemap
 src/schedule.js  posts agendados: cadastro e publicação pela rotina de cada minuto
 src/buffer.js    Buffer (API GraphQL): fila do X
+src/x.js         X direto (API v2, OAuth 1.0a): fio da cobertura
 src/gdocs.js     Google Docs: código de conexão e importação do documento
 src/zona.js      Zona de Conforto: edições e playlists do Spotify
 src/spotify.js   Spotify Web API: login PKCE, busca de faixas, criação de playlists

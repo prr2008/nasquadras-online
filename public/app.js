@@ -136,6 +136,7 @@ async function refreshStatus() {
   state.status = await api('/api/status');
   renderAccounts();
   renderThread();
+  renderX();
 }
 
 // ---------- Fio da cobertura ----------
@@ -155,6 +156,10 @@ function renderThread() {
   else if (c.threads?.count) links.push(`Threads (${c.threads.count})`);
   if (c.bluesky?.rootUrl) links.push(`<a href="${esc(c.bluesky.rootUrl)}" target="_blank" rel="noopener">Bluesky (${c.bluesky.count})</a>`);
   if (c.mastodon?.rootUrl) links.push(`<a href="${esc(c.mastodon.rootUrl)}" target="_blank" rel="noopener">Mastodon (${c.mastodon.count})</a>`);
+  const xUrl = c.x?.lastUrl || c.x?.rootUrl;
+  if (xUrl) links.push(`<a href="${esc(xUrl)}" target="_blank" rel="noopener" title="Último post do fio no X">X (${c.x.anchored ? `fio ligado + ${c.x.count}` : c.x.count})</a>`);
+  $('#thread-x').hidden = !xDirect();
+  $('#thread-x').textContent = xUrl ? '🔗 Trocar fio do X' : '🔗 Continuar fio no X';
   const started = c.startedAt ? new Date(c.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
   if (c.slug) links.push(`<a href="/c/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Página ↗</a>`, `<a href="#coberturas/${encodeURIComponent(c.slug)}" title="Editar título, placar, capa e posts">Editar cobertura</a>`);
   $('#thread-meta').innerHTML = links.length
@@ -208,7 +213,22 @@ async function maybeResume() {
   return true;
 }
 
-$('#thread-reply').addEventListener('change', renderWarnings);
+$('#thread-reply').addEventListener('change', () => { renderX(); renderWarnings(); });
+
+// Fio do X aberto fora do app (ex.: abertura agendada no Buffer): cola o link
+// do último post e os próximos posts da cobertura respondem a ele.
+$('#thread-x').addEventListener('click', async () => {
+  const link = prompt('Cole o link do ÚLTIMO post do fio no X (ex.: o 5/5 da abertura).\nOs próximos posts da cobertura vão responder a ele.');
+  if (!link) return;
+  try {
+    state.status.coverage = await api('/api/coverage/x-anchor', { url: link });
+    $('#t-x').checked = true;
+    store.set('tx', true);
+    renderThread();
+    onTextChange();
+    toast('Fio do X ligado: o próximo post com "X" marcado responde a ele.');
+  } catch (err) { toast(err.message); }
+});
 
 // ---------- Placar ----------
 function renderGame() {
@@ -744,8 +764,18 @@ let xTouched = false;
 let xOpened = false;
 state.buffer = false; // vira true quando a chave do Buffer está ok (schedule.js)
 
+/** X direto pela API (chaves X_* cadastradas): usado no fio da cobertura. */
+function xDirect() {
+  return Boolean(state.status?.x?.configured);
+}
+
 function xOn() {
-  return state.buffer && $('#t-x').checked;
+  return (state.buffer || xDirect()) && $('#t-x').checked;
+}
+
+/** O post vai direto ao X respondendo no fio (e não pelo Buffer)? */
+function xViaApi() {
+  return xDirect() && (threadOn() || !state.buffer);
 }
 
 function xText() {
@@ -753,8 +783,10 @@ function xText() {
 }
 
 function renderX() {
-  $('#t-x').disabled = !state.buffer;
-  $('#t-x-wrap').title = state.buffer ? 'Publica no X pelo Buffer' : 'Cadastre BUFFER_API_KEY na Cloudflare para publicar no X';
+  $('#t-x').disabled = !state.buffer && !xDirect();
+  $('#t-x-wrap').title = xViaApi() ? 'Publica direto no X, respondendo no fio da cobertura'
+    : state.buffer ? 'Publica no X pelo Buffer' : 'Cadastre BUFFER_API_KEY (ou as chaves X_*) na Cloudflare para publicar no X';
+  $('#x-via').textContent = xViaApi() ? '(direto no X, no fio da cobertura)' : '(vai pelo Buffer)';
   const on = xOn();
   if (!xTouched) $('#x-text').value = finalText();
   const n = xLength(xText());
@@ -847,6 +879,7 @@ function renderWarnings() {
     w.push('Para o fio no Threads, toque em "Threads" no topo, desconecte e conecte de novo (nova permissão de respostas). Até lá, o Threads recebe posts soltos.');
   }
   if (threadOn() && toThreads !== toBsky) w.push('O fio só avança na rede selecionada.');
+  if (xOn() && threadOn() && xDirect() && !state.status?.coverage?.x?.lastUrl && !state.status?.coverage?.x?.count) w.push('X: se a abertura já saiu pelo Buffer, toque em "🔗 Continuar fio no X" e cole o link do último post. Senão, este post abre um fio novo no X.');
   if ($('#t-site').checked && !state.status?.coverage?.active) w.push('Para publicar no site, toque em "Iniciar cobertura do jogo".');
   if (mastodonOn()) {
     if (videos && state.media.length > 1) w.push('Mastodon: só o vídeo será enviado.');
@@ -854,7 +887,8 @@ function renderWarnings() {
   }
   if (xOn()) {
     if (xLength(xText()) > X_MAX) w.push(`X: deixe a versão para o X com até ${X_MAX} caracteres.`);
-    if (videos && state.media.length > 1) w.push('X: só o vídeo será enviado.');
+    if (videos && xViaApi()) w.push('X: no fio direto o vídeo não vai (só texto e fotos). Para vídeo no X, desmarque o fio ou poste pelo app do X.');
+    else if (videos && state.media.length > 1) w.push('X: só o vídeo será enviado.');
     else if (images > 4) w.push('X: só as 4 primeiras fotos serão enviadas.');
   }
   $('#warnings').textContent = w.join(' ');
@@ -1107,7 +1141,13 @@ $('#publish').addEventListener('click', async () => {
       .catch((err) => { row.bad(err.message); result.siteError = err.message; }));
   }
 
-  if (toX) {
+  if (toX && xViaApi()) {
+    const row = progressRow('X');
+    row.set(media.length ? 'Enviando mídia…' : inThread ? 'Respondendo no fio…' : 'Publicando…');
+    jobs.push(api('/api/x/post', { text: xt, media, thread: inThread })
+      .then((r) => { row.ok(r.url); result.x = r.url || true; if (r.note) toast(r.note); })
+      .catch((err) => { row.bad(err.message); result.xError = err.message; }));
+  } else if (toX) {
     const row = progressRow('X');
     row.set('Enviando ao Buffer…');
     jobs.push(api('/api/buffer/post', { text: xt, media })
@@ -1148,7 +1188,7 @@ function renderHistory(items = []) {
         ${h.bluesky ? `<a href="${esc(h.bluesky)}" target="_blank" rel="noopener">Bluesky ↗</a>` : ''}
         ${h.mastodon ? `<a href="${esc(h.mastodon)}" target="_blank" rel="noopener">Mastodon ↗</a>` : ''}
         ${h.site ? `<a href="${esc(h.site)}" target="_blank" rel="noopener">Site ↗</a>` : ''}
-        ${h.x ? '<span>X ✓</span>' : ''}
+        ${typeof h.x === 'string' ? `<a href="${esc(h.x)}" target="_blank" rel="noopener">X ↗</a>` : h.x ? '<span>X ✓</span>' : ''}
       </div>
     </li>`).join('');
 }

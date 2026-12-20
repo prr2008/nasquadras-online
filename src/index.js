@@ -17,6 +17,7 @@ import * as wpimport from './wpimport.js';
 import * as gdocs from './gdocs.js';
 import * as schedule from './schedule.js';
 import * as buffer from './buffer.js';
+import * as xapi from './x.js';
 import * as indexnow from './indexnow.js';
 import { supportInfo } from './pix.js';
 import * as linkpreview from './linkpreview.js';
@@ -155,6 +156,7 @@ async function handleApi(request, env, url) {
         bluesky: b,
         mastodon: mst,
         coverage: cov,
+        x: { configured: xapi.configured(env) },
         redirectUri: threads.redirectUri(origin),
       });
     }
@@ -311,7 +313,7 @@ async function handleApi(request, env, url) {
           bluesky: entry.bluesky || null,
           mastodon: typeof entry.mastodon === 'string' ? entry.mastodon : null,
           site: typeof entry.site === 'string' && entry.site.startsWith(origin) ? entry.site : null,
-          x: entry.x ? true : null,
+          x: typeof entry.x === 'string' && /^https:\/\/x\.com\//.test(entry.x) ? entry.x : entry.x ? true : null,
         }),
       });
     }
@@ -421,6 +423,27 @@ async function handleApi(request, env, url) {
 
     case 'GET /api/buffer/check':
       return json(await buffer.check(env));
+
+    // ---------- X direto (fio da cobertura) ----------
+    case 'GET /api/x/check':
+      return json(await xapi.check(env));
+
+    case 'POST /api/x/post': {
+      const { text = '', media, thread } = await body(request);
+      const items = normalizeMedia(origin, media);
+      if (!text.trim() && !items.length) return fail('Escreva um texto ou anexe uma mídia.');
+      const replyToId = thread ? await coverage.xReplyTo(env) : null;
+      const xText = applyMentions(text.trim(), 'x', await getMentions(env));
+      const res = await xapi.post(env, { text: xText, media: items, replyToId });
+      if (thread) await coverage.xAppend(env, res);
+      return json(res);
+    }
+
+    case 'POST /api/coverage/x-anchor': {
+      const { url: link = '' } = await body(request);
+      const id = xapi.parseStatusId(link);
+      return json(await coverage.xAnchor(env, { id, url: id ? (/^https?:/.test(link.trim()) ? link.trim().split('?')[0] : xapi.postUrl(id)) : null }));
+    }
 
     case 'POST /api/schedule':
       return json(await schedule.create(env, await body(request), origin));

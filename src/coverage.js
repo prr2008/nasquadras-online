@@ -1,16 +1,16 @@
 // "Fio da cobertura": enquanto ativo, cada post responde ao anterior,
-// formando um fio único por jogo no Threads e no Bluesky.
+// formando um fio único por jogo no Threads, no Bluesky, no Mastodon e no X.
 // Cada rede guarda seu ponto do fio numa chave própria, porque as duas
 // publicações correm em paralelo e não podem sobrescrever uma à outra.
 
 const META = 'cov:meta';
-const NET = { threads: 'cov:threads', bluesky: 'cov:bluesky', mastodon: 'cov:mastodon' };
+const NET = { threads: 'cov:threads', bluesky: 'cov:bluesky', mastodon: 'cov:mastodon', x: 'cov:x' };
 
 const read = async (env, key) => JSON.parse((await env.KV.get(key)) || 'null');
 
 export async function get(env) {
-  const [meta, threads, bluesky, mastodon] = await Promise.all([
-    read(env, META), read(env, NET.threads), read(env, NET.bluesky), read(env, NET.mastodon),
+  const [meta, threads, bluesky, mastodon, x] = await Promise.all([
+    read(env, META), read(env, NET.threads), read(env, NET.bluesky), read(env, NET.mastodon), read(env, NET.x),
   ]);
   return {
     active: Boolean(meta?.active),
@@ -21,12 +21,13 @@ export async function get(env) {
     threads: threads ? { count: threads.count, rootUrl: threads.rootUrl } : { count: 0 },
     bluesky: bluesky ? { count: bluesky.count, rootUrl: bluesky.rootUrl } : { count: 0 },
     mastodon: mastodon ? { count: mastodon.count, rootUrl: mastodon.rootUrl } : { count: 0 },
+    x: x ? { count: x.count, rootUrl: x.rootUrl, lastUrl: x.lastUrl || null, anchored: Boolean(x.anchored) } : { count: 0 },
   };
 }
 
 /** Começa um fio novo: o próximo post vira o primeiro do fio. */
 export async function start(env, title = '') {
-  await Promise.all([env.KV.delete(NET.threads), env.KV.delete(NET.bluesky), env.KV.delete(NET.mastodon)]);
+  await Promise.all(Object.values(NET).map((k) => env.KV.delete(k)));
   await env.KV.put(META, JSON.stringify({ active: true, title: String(title).slice(0, 80), startedAt: Date.now() }));
   return get(env);
 }
@@ -120,4 +121,34 @@ export async function mastodonAppend(env, { id, url, lastId, parts }) {
     lastId: lastId || id,
     count: (cur?.count || 0) + (parts || 1),
   }));
+}
+
+// ---------- X ----------
+// O fio do X pode começar fora do app (ex.: abertura agendada no Buffer):
+// xAnchor recebe o link do último post desse fio e o app continua dali.
+
+export async function xReplyTo(env) {
+  if (!(await isActive(env))) return null;
+  return (await read(env, NET.x))?.lastId || null;
+}
+
+export async function xAppend(env, { id, url }) {
+  if (!(await isActive(env))) return;
+  const cur = await read(env, NET.x);
+  await env.KV.put(NET.x, JSON.stringify({
+    rootId: cur?.rootId || id,
+    rootUrl: cur?.rootUrl || url || null,
+    lastId: id,
+    lastUrl: url || null,
+    anchored: Boolean(cur?.anchored),
+    count: (cur?.count || 0) + 1,
+  }));
+}
+
+/** Liga a cobertura ativa a um fio do X que já existe: o próximo post responde a `id`. */
+export async function xAnchor(env, { id, url }) {
+  if (!(await isActive(env))) throw new Error('Inicie a cobertura do jogo antes de ligar o fio do X.');
+  if (!id) throw new Error('Link do X inválido. Cole o endereço do último post do fio (x.com/…/status/…).');
+  await env.KV.put(NET.x, JSON.stringify({ rootId: id, rootUrl: url || null, lastId: id, lastUrl: url || null, anchored: true, count: 0 }));
+  return get(env);
 }
