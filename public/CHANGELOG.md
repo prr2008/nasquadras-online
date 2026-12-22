@@ -2,6 +2,11 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.47 — 22/12/2026
+- **Tabelas no Blog:** tabela colada do Google Docs ou do Word agora fica como tabela, no editor e no site. Dá para corrigir o texto direto nas células. No celular, ela rola de lado.
+- **Linha separadora:** novo botão "—" na barra do editor. A linha embaixo dos títulos do Google Docs também é mantida ao colar.
+- "Título 1" do Google Docs passa a entrar como intertítulo; antes virava texto comum em negrito.
+
 ## 1.46 — 22/12/2026
 - **Agendar no Blog:** novo botão "⏰ Agendar" no editor de artigos. Escolha a data e a hora, e o texto entra no site sozinho. Até lá ele fica como rascunho e pode ser editado.
 - Dá para mudar o horário, cancelar ou publicar antes. Os agendados aparecem no topo da lista do Blog, com o horário.

@@ -73,7 +73,7 @@ const TOOLBAR = [
   ['bold', 'italic', 'underline', 'strike'],
   ['link', 'blockquote'],
   [{ list: 'ordered' }, { list: 'bullet' }],
-  ['image', 'video'],
+  ['image', 'video', 'divider'],
   ['clean'],
 ];
 
@@ -154,6 +154,84 @@ class InstagramPost extends BlockEmbed {
 Q.register(XPost, true);
 Q.register(InstagramPost, true);
 
+// 3) Linha separadora (<hr>).
+class Divider extends BlockEmbed {
+  static blotName = 'divider';
+  static tagName = 'HR';
+  html() { return '<hr>'; }
+}
+Q.register(Divider, true);
+Q.import('ui/icons').divider = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="2" x2="16" y1="9" y2="9"/></svg>';
+
+// 4) Tabela colada (Google Docs, Word, planilhas): entra como um bloco, com o
+//    texto das células editável, e sai como <table> simples.
+const isBold = (el) => (el.style?.fontWeight ? (parseInt(el.style.fontWeight, 10) >= 600 || el.style.fontWeight === 'bold') : /^(B|STRONG)$/.test(el.tagName));
+const isItalic = (el) => (el.style?.fontStyle ? el.style.fontStyle === 'italic' : /^(I|EM)$/.test(el.tagName));
+
+/** Conteúdo de uma célula: só negrito, itálico, links e quebras de linha. */
+function cellHtml(node, bold = false, italic = false) {
+  let out = '';
+  for (const c of node.childNodes) {
+    if (c.nodeType === 3) {
+      const t = escAttr(c.nodeValue.replace(/[\s\u200b]+/g, ' ')).replace(/&quot;/g, '"');
+      if (!t.trim()) { out += t; continue; }
+      let s = t;
+      if (italic) s = `<em>${s}</em>`;
+      if (bold) s = `<strong>${s}</strong>`;
+      out += s;
+    } else if (c.nodeType === 1) {
+      if (c.tagName === 'BR') { out += '<br>'; continue; }
+      if (/^(STYLE|SCRIPT)$/.test(c.tagName)) continue;
+      const b = c.style?.fontWeight ? isBold(c) : bold || isBold(c);
+      const i = c.style?.fontStyle ? isItalic(c) : italic || isItalic(c);
+      const inner = cellHtml(c, b, i);
+      const href = c.tagName === 'A' ? c.getAttribute('href') || '' : '';
+      if (/^(P|DIV|LI|H[1-6])$/.test(c.tagName)) out += `<br>${inner}<br>`;
+      else out += /^https?:/i.test(href) ? `<a href="${escAttr(href)}">${inner}</a>` : inner;
+    }
+  }
+  return out;
+}
+const tidyCell = (cell) => cellHtml(cell).replace(/\s*(<br>\s*)+/g, '<br>').replace(/^(<br>|\s)+|(<br>|\s)+$/g, '');
+
+/** Tabela qualquer -> <table> limpa. Primeira linha toda em negrito vira cabeçalho. */
+function cleanTable(table) {
+  const rows = [...table.rows].map((r) => [...r.cells].map((c) => ({
+    th: c.tagName === 'TH', html: tidyCell(c),
+    span: ['colspan', 'rowspan'].map((n) => { const v = parseInt(c.getAttribute(n), 10); return v > 1 ? ` ${n}="${v}"` : ''; }).join(''),
+  }))).filter((r) => r.length);
+  if (!rows.length) return '';
+  const plain = (h) => h.replace(/<strong>.*?<\/strong>/g, '').replace(/<[^>]+>/g, '').trim();
+  const head = rows.length > 1 && rows[0].every((c) => c.th || (c.html && !plain(c.html)));
+  const line = (r, tag) => `<tr>${r.map((c) => `<${tag}${c.span}>${tag === 'th' ? c.html.replace(/<\/?strong>/g, '') : c.html}</${tag}>`).join('')}</tr>`;
+  return `<table>${head ? `<thead>${line(rows[0], 'th')}</thead>` : ''}<tbody>${rows.slice(head ? 1 : 0).map((r) => line(r, 'td')).join('')}</tbody></table>`;
+}
+class HtmlTable extends BlockEmbed {
+  static blotName = 'htmltable';
+  static tagName = 'DIV';
+  static className = 'nq-table';
+  static create(v) {
+    const node = super.create();
+    node.setAttribute('contenteditable', 'false');
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(v?.html || '');
+    const t = tpl.content.querySelector('table');
+    node.innerHTML = t ? cleanTable(t) : '';
+    node.querySelectorAll('th, td').forEach((c) => c.setAttribute('contenteditable', 'true'));
+    // Dentro da célula quem edita é o navegador, não o Quill.
+    ['keydown', 'copy', 'cut'].forEach((ev) => node.addEventListener(ev, (e) => e.stopPropagation()));
+    node.addEventListener('paste', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      document.execCommand('insertText', false, (e.clipboardData?.getData('text/plain') || '').replace(/\s+/g, ' '));
+    });
+    return node;
+  }
+  static value(node) { const t = node.querySelector('table'); return { html: t ? cleanTable(t) : '' }; }
+  html() { return HtmlTable.value(this.domNode).html; }
+}
+Q.register(HtmlTable, true);
+
 /** Link de post do X/Twitter ou do Instagram -> bloco incorporado. */
 function toSocial(url) {
   const s = String(url || '').trim();
@@ -202,6 +280,11 @@ function makeEditor(selector, placeholder) {
             };
             input.click();
           },
+          divider() {
+            const range = quill.getSelection(true);
+            quill.insertEmbed(range.index, 'divider', true, 'user');
+            quill.setSelection(range.index + 1, 0);
+          },
           video() {
             const url = prompt('Cole o link do YouTube, Spotify, Vimeo, ou de um post do X ou do Instagram:');
             if (!url) return;
@@ -220,6 +303,19 @@ function makeEditor(selector, placeholder) {
         },
       },
     },
+  });
+  const Delta = Q.import('delta');
+  quill.clipboard.addMatcher('table', (node) => {
+    const html = cleanTable(node);
+    return html ? new Delta().insert({ htmltable: { html } }) : new Delta();
+  });
+  // No Google Docs, a linha embaixo de um título é a borda do parágrafo: aqui vira um <hr>.
+  // E "Título 1" vira intertítulo (o h1 da página é o título do artigo).
+  quill.clipboard.addMatcher('h1, h2, h3', (node, delta) => {
+    if (!node.textContent.trim()) return delta;
+    const out = delta.reduce((d, op) => d.insert(op.insert, op.attributes?.header === 1 ? { ...op.attributes, header: 2 } : op.attributes), new Delta());
+    const line = parseFloat(node.style.borderBottomWidth) > 0 && !/^(none|hidden)?$/.test(node.style.borderBottomStyle);
+    return line ? out.insert({ divider: true }) : out;
   });
   return quill;
 }

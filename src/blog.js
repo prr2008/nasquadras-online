@@ -19,7 +19,10 @@ const ALLOWED = {
   img: ['src', 'alt', 'width', 'height'],
   iframe: ['src'],
   figure: [], figcaption: [],
+  table: [], thead: [], tbody: [], tr: [], th: ['colspan', 'rowspan'], td: ['colspan', 'rowspan'],
 };
+// O título do artigo já é o h1 da página: no texto, os títulos começam no h2.
+const RENAME = { h1: 'h2', h5: 'h4', h6: 'h4' };
 const DROP = new Set(['script', 'style', 'noscript', 'template', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'svg', 'math', 'link', 'meta', 'base']);
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i;
 const SAFE_IMG = /^(\/m\/[0-9]{13}-[0-9a-f-]{36}\.(jpg|png|webp|gif)|https:\/\/[^\s"'<>]+)$/i;
@@ -38,8 +41,9 @@ export async function sanitizeHtml(html) {
   const rewriter = new HTMLRewriter()
     .on('*', {
       element(el) {
-        const tag = el.tagName.toLowerCase();
+        let tag = el.tagName.toLowerCase();
         if (DROP.has(tag)) { el.remove(); return; }
+        if (RENAME[tag]) { tag = RENAME[tag]; el.tagName = tag; }
         const allowed = ALLOWED[tag];
         if (!allowed) { el.removeAndKeepContent(); return; }
         const attrs = [...el.attributes].map(([name, value]) => [name.toLowerCase(), value]);
@@ -66,6 +70,9 @@ export async function sanitizeHtml(html) {
             el.setAttribute('data-instgrm-permalink', get('data-instgrm-permalink').trim());
           }
         }
+        if (tag === 'td' || tag === 'th') {
+          for (const n of ['colspan', 'rowspan']) if (get(n) && !/^([2-9]|1\d|20)$/.test(get(n))) el.removeAttribute(n);
+        }
         if (tag === 'img') {
           if (!SAFE_IMG.test(get('src').trim())) { el.remove(); return; }
           el.setAttribute('loading', 'lazy');
@@ -87,8 +94,13 @@ export async function sanitizeHtml(html) {
     .trim();
 }
 
+/** No site, tabela larga rola de lado dentro da própria caixa. */
+export const wrapTables = (html) => String(html || '')
+  .replace(/<table>/g, '<div class="table-wrap" tabindex="0" role="region" aria-label="Tabela"><table>')
+  .replace(/<\/table>/g, '</table></div>');
+
 export const stripTags = (html) => String(html || '')
-  .replace(/<\/(p|h[2-4]|li|blockquote)>/g, ' ')
+  .replace(/<\/(p|h[2-4]|li|blockquote|td|th)>|<br>|<hr>/g, ' ')
   .replace(/<[^>]+>/g, '')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/\s+/g, ' ').trim();

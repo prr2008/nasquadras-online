@@ -1,7 +1,7 @@
 // Páginas do site principal: Início, Blog, artigo, categoria, páginas fixas, RSS e sitemap.
 
 import { layout, esc, fmtDate, PERIOD_LABEL, SOCIAL, SUBSTACK, BOOKING, shareBar, tagChips, authorLine, AVATAR_BIG, coverStyle } from './site.js';
-import { CATEGORIES, PAGES, categorySlug, excerpt, readingMinutes } from './blog.js';
+import { CATEGORIES, PAGES, categorySlug, excerpt, readingMinutes, wrapTables } from './blog.js';
 import { episodeLabel } from './zona.js';
 import { episodeTag, fmtDuration } from './podcast.js';
 
@@ -451,7 +451,7 @@ export function articlePage({ a, origin, admin = false, related = [], home = '/'
       ${authorLine('Por', ` · ${esc(when)}${updated} · ${readingMinutes(a.body_html)} min de leitura`)}
       ${a.cover_key ? `<img class="article-cover" src="/m/${esc(a.cover_key)}" alt=""${coverSize ? ` width="${coverSize.width}" height="${coverSize.height}"` : ''} fetchpriority="high">` : ''}
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}
-      <div class="article-body prose">${a.body_html}</div>
+      <div class="article-body prose">${wrapTables(a.body_html)}</div>
       ${draft ? '' : shareBar({ url: `${origin}/blog/${a.slug}`, title: a.title, text: a.summary || excerpt(a) })}
       ${draft ? '' : tagChips(labels)}
       ${admin ? `<p class="admin-note"><a href="/app#blog/${a.id}">Editar no app</a></p>` : ''}
@@ -493,7 +493,7 @@ export function staticPage({ page, slug, origin, admin = false, home = '/', supp
     body: `<article class="article">
       <h1 class="article-title">${esc(page.title)}</h1>
       ${slug === 'sobre' ? '<img class="about-portrait" src="/img/pedro-desenho-480.webp" width="240" height="240" alt="Desenho de Pedro Rodrigues, de óculos e camisa polo preta">' : ''}
-      <div class="article-body prose">${body}</div>
+      <div class="article-body prose">${wrapTables(body)}</div>
       ${admin ? `<p class="admin-note"><a href="/app#paginas/${slug}">Editar no app</a></p>` : ''}
     </article>
     ${slug === 'sobre' ? socialBox(social) + newsletterBox() + supportBox(support) : ''}`,
@@ -706,7 +706,7 @@ export function tagsIndexPage({ topics, years, origin, home = '/' }) {
 }
 
 export function columnPage({ columns, page, origin, admin = false, home = '/' }) {
-  const intro = page?.body_html?.trim() ? `<div class="prose column-intro">${page.body_html}</div>` : '';
+  const intro = page?.body_html?.trim() ? `<div class="prose column-intro">${wrapTables(page.body_html)}</div>` : '';
   return layout({
     title: `${page?.title || 'Coluna Nas Quadras'} · Nas Quadras`,
     description: 'A coluna Nas Quadras, de Pedro Rodrigues, no Jornal do Brasil: NBA, NBB e o basquete brasileiro.',
@@ -744,7 +744,7 @@ function episodeCard(e) {
 
 export function zonaPage({ page, episodes, origin, admin = false, home = '/' }) {
   const intro = page?.body_html?.trim()
-    ? `<div class="prose column-intro">${page.body_html}</div>`
+    ? `<div class="prose column-intro">${wrapTables(page.body_html)}</div>`
     : '<p class="lede">Música, cultura e esporte. Às terças na rádio web Internova, com reprise aos sábados. Aqui ficam as playlists de cada edição.</p>';
   return layout({
     title: `${page?.title || 'Zona de Conforto'} · Nas Quadras`,

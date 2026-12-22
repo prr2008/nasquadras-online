@@ -246,3 +246,9 @@ button.danger { background: transparent; border: 1px solid var(--bad); border-ra
 #cov-prev-thumb { width: 112px; aspect-ratio: 4 / 3; }
 .cov-frame-previews figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .cov-frame-actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.editor-wrap .ql-editor h1 { font-family: var(--display); font-size: 28px; }
+.editor-wrap .ql-editor hr { border: 0; border-top: 2px solid var(--accent); margin: 10px 0; }
+.editor-wrap .ql-editor .nq-table { overflow-x: auto; margin: 12px 0; }
+.editor-wrap .ql-editor .nq-table table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
+.editor-wrap .ql-editor .nq-table th, .editor-wrap .ql-editor .nq-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.editor-wrap .ql-editor .nq-table th { background: var(--panel-2); }
