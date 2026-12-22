@@ -170,6 +170,12 @@ export async function createArticle(env, input) {
   return getArticleById(env, res.meta.last_row_id);
 }
 
+/** Mensagem de erro se o editor está com uma versão velha do artigo; senão, null. */
+export function saveConflict(cur, base) {
+  if (!cur || Number(base) === cur.updated_at) return null;
+  return 'Este artigo mudou depois que você abriu esta página. Nada foi gravado: copie o que você alterou, recarregue a página e salve de novo.';
+}
+
 export async function updateArticle(env, id, input) {
   const cur = await getArticleById(env, id);
   if (!cur) return null;

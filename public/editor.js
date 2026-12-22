@@ -574,6 +574,7 @@ async function saveArticle(status, { unpublish = false } = {}) {
     cover_key: article.cover_key || null,
     body_html: getHtml(blogQuill),
     status,
+    ...(article.id ? { base: article.updated_at } : {}),
     ...(unpublish ? { unpublish: true } : {}),
   };
   if (!payload.title) { NQ().toast('Dê um título ao artigo.'); $('#blog-title').focus(); return null; }

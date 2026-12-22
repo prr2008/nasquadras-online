@@ -471,6 +471,10 @@ async function handleApi(request, env, url) {
         }
         if (method === 'PUT') {
           const input = await body(request);
+          // `base` = data da versão que o editor abriu. Aba antiga (sem `base`, ou
+          // aberta antes de outra alteração) não grava por cima do que está salvo.
+          const conflict = blog.saveConflict(await blog.getArticleById(env, id), input.base);
+          if (conflict) return fail(conflict, 409);
           // O artigo pode ter saído pelo agendamento com o editor aberto: salvar
           // o rascunho não o tira do ar (só o botão "Voltar para rascunho").
           if (input.status !== 'published' && !input.unpublish && (await blog.getArticleById(env, id))?.status === 'published') {

@@ -2,6 +2,9 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.48 — 22/12/2026
+- **Proteção contra aba antiga:** se o artigo mudou depois que você abriu o editor (em outra aba, em outro aparelho ou pelo Google Docs), o app avisa e não grava por cima.
+
 ## 1.47 — 22/12/2026
 - **Tabelas no Blog:** tabela colada do Google Docs ou do Word agora fica como tabela, no editor e no site. Dá para corrigir o texto direto nas células. No celular, ela rola de lado.
 - **Linha separadora:** novo botão "—" na barra do editor. A linha embaixo dos títulos do Google Docs também é mantida ao colar.
