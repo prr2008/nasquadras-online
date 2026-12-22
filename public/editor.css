@@ -252,3 +252,6 @@ button.danger { background: transparent; border: 1px solid var(--bad); border-ra
 .editor-wrap .ql-editor .nq-table table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
 .editor-wrap .ql-editor .nq-table th, .editor-wrap .ql-editor .nq-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
 .editor-wrap .ql-editor .nq-table th { background: var(--panel-2); }
+
+/* Acessos por item nas listas */
+.views-badge { white-space: nowrap; font-weight: 600; color: var(--text); }

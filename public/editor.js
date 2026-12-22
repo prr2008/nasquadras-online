@@ -354,18 +354,29 @@ function dirty() {
   return false;
 }
 
+// Acessos por item (contador do site + estimativa da Cloudflare de antes dele).
+async function viewsMap(kind) {
+  try { return (await NQ().api(`/api/views/${kind}`)).views || {}; } catch { return {}; }
+}
+function viewsBadge(v, { clicks = false } = {}) {
+  const n = v?.total || 0;
+  const word = clicks ? (n === 1 ? 'clique' : 'cliques') : (n === 1 ? 'acesso' : 'acessos');
+  const tip = clicks ? 'Cliques no site para ler a coluna no Jornal do Brasil' : 'Acessos de leitores (sem robôs e sem as suas visitas)';
+  return `<span class="views-badge" title="${tip}${v?.imported ? ` · ${v.imported} estimados pela Cloudflare antes do contador` : ''}">${clicks ? '↗' : '👁'} ${n.toLocaleString('pt-BR')} ${word}</span>`;
+}
+
 async function listArticles() {
   $('#blog-form').hidden = true;
   $('#blog-list-view').hidden = false;
   article = null;
-  const data = await NQ().api('/api/blog');
+  const [data, vmap] = await Promise.all([NQ().api('/api/blog'), viewsMap('blog')]);
   categories = data.categories;
   const list = $('#blog-list');
   list.innerHTML = data.articles.length ? data.articles.map((a) => `
     <li><a href="#blog/${a.id}">
       <strong>${NQ().esc(a.title)}</strong>
       <span class="meta"><span class="badge ${a.scheduled_at ? 'scheduled' : a.status}">${a.status === 'published' ? 'Publicado' : a.scheduled_at ? `⏰ Agendado · ${fmtWhen(a.scheduled_at)}` : 'Rascunho'}</span>
-      ${NQ().esc(a.category)}${a.scheduled_at ? '' : ` · ${fmtDate(a.published_at || a.updated_at)}`}</span>
+      ${NQ().esc(a.category)}${a.scheduled_at ? '' : ` · ${fmtDate(a.published_at || a.updated_at)}`}${a.status === 'published' ? ` · ${viewsBadge(vmap[String(a.id)])}` : ''}</span>
     </a></li>`).join('') : '<li class="empty-item">Nenhum artigo ainda. Toque em "Novo artigo".</li>';
 }
 
@@ -767,13 +778,13 @@ const fromDateInput = (v, keepMs) => {
 };
 
 async function listColumns() {
-  const [{ columns }, colTags] = await Promise.all([NQ().api('/api/coluna'), tagMap('column', true)]);
+  const [{ columns }, colTags, vmap] = await Promise.all([NQ().api('/api/coluna'), tagMap('column', true), viewsMap('column')]);
   $('#col-list').innerHTML = columns.length ? columns.map((c) => `
     <li data-id="${c.id}">
       ${c.image_key ? `<img class="thumb-sm" src="/m/${NQ().esc(c.image_key)}" alt="">` : '<div class="thumb-sm"></div>'}
       <div class="info">
         <strong>${NQ().esc(c.title)}</strong>
-        <span class="meta">${NQ().esc(c.source)} · ${fmtDate(c.published_at)}</span>
+        <span class="meta">${NQ().esc(c.source)} · ${fmtDate(c.published_at)} · ${viewsBadge(vmap[String(c.id)], { clicks: true })}</span>
         <div class="tag-picker inline" data-kind="column" data-id="${c.id}">${tagButtons(colTags[String(c.id)] || [])}</div>
         <span class="actions">
           <a href="${NQ().esc(c.url)}" target="_blank" rel="noopener">Abrir ↗</a>
@@ -1284,7 +1295,7 @@ async function listCoverages() {
   const esc = NQ().esc;
   $('#cov-list-box').hidden = false;
   $('#cov-edit').hidden = true;
-  const { games, active } = await NQ().api('/api/site/games');
+  const [{ games, active }, vmap] = await Promise.all([NQ().api('/api/site/games'), viewsMap('game')]);
   $('#cov-list').innerHTML = games.map((g) => {
     const live = g.status === 'live' && g.period !== 'FINAL';
     const score = g.home && g.away ? `${esc(g.home)} ${g.home_score ?? 0} x ${g.away_score ?? 0} ${esc(g.away)}` : '';
@@ -1292,7 +1303,7 @@ async function listCoverages() {
       ${g.cover_key ? `<img src="/m/${esc(g.cover_key)}" alt="" loading="lazy"${g.cover_pos ? ` style="object-position:${esc(g.cover_pos.split(' ').map((v) => `${Number(v)}%`).join(' '))}"` : ''}>` : '<span class="cov-ph" aria-hidden="true">🏀</span>'}
       <span class="info">
         <strong>${esc(g.title)}</strong>
-        <span class="meta">${fmtDate(g.started_at)} · ${g.n_posts} post${g.n_posts === 1 ? '' : 's'}${score ? ` · ${score}` : ''}</span>
+        <span class="meta">${fmtDate(g.started_at)} · ${g.n_posts} post${g.n_posts === 1 ? '' : 's'}${score ? ` · ${score}` : ''} · ${viewsBadge(vmap[g.slug])}</span>
         ${live ? `<span class="cov-pill live">${g.slug === active ? 'Em andamento' : 'Ao vivo'}</span>` : '<span class="cov-pill">Encerrada</span>'}
       </span></a></li>`;
   }).join('') || '<li class="empty-item">Nenhuma cobertura ainda.</li>';

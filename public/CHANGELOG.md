@@ -2,6 +2,10 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.49 — 22/12/2026
+- Acessos nas listas do app: cada cobertura e cada texto publicado do blog mostram quantos acessos de leitores tiveram; cada coluna mostra quantos cliques o site levou para o Jornal do Brasil.
+- O contador ignora robôs e as suas próprias visitas: o "Ver site ↗" do app marca o aparelho para não contar (ou abra o site com ?nao-contar). Antes do contador, vale a estimativa da Cloudflare.
+
 ## 1.48 — 22/12/2026
 - **Proteção contra aba antiga:** se o artigo mudou depois que você abriu o editor (em outra aba, em outro aparelho ou pelo Google Docs), o app avisa e não grava por cima.
 

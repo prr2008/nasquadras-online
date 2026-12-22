@@ -141,3 +141,31 @@ document.querySelectorAll('.tag-filter').forEach((nav) => {
     document.querySelectorAll('.tag-list > [data-kind]').forEach((it) => { it.hidden = Boolean(b.dataset.kind) && it.dataset.kind !== b.dataset.kind; });
   });
 });
+
+// Contador de acessos: avisa o servidor quando alguém abre uma cobertura ou um texto do blog,
+// e quando clica numa coluna para ler no Jornal do Brasil. Nada de cookies nem dados pessoais.
+// Para não contar as próprias visitas neste aparelho: abrir o site com ?nao-contar (e ?contar desfaz).
+(() => {
+  const KEY = 'nq_nao_contar';
+  const store = (() => { try { return window.localStorage; } catch { return null; } })();
+  const q = new URLSearchParams(location.search);
+  try {
+    if (q.has('nao-contar')) store?.setItem(KEY, '1');
+    if (q.has('contar')) store?.removeItem(KEY);
+  } catch { /* sem armazenamento: segue contando */ }
+  let skip = false;
+  try { skip = store?.getItem(KEY) === '1'; } catch { /* idem */ }
+  if (skip) return;
+  const send = (data) => {
+    const body = JSON.stringify(data);
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/public/hit', new Blob([body], { type: 'text/plain' })))) {
+      fetch('/api/public/hit', { method: 'POST', body, keepalive: true }).catch(() => {});
+    }
+  };
+  if (/^\/(blog|c)\/[a-z0-9-]+\/?$/.test(location.pathname)) send({ p: location.pathname });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="http"]');
+    // O servidor só conta se o link for de uma coluna cadastrada; os outros são ignorados.
+    if (a && a.host !== location.host) send({ col: a.href });
+  });
+})();

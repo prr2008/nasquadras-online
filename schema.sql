@@ -177,3 +177,15 @@ CREATE TABLE IF NOT EXISTS tagged_items (
   at      INTEGER NOT NULL,
   PRIMARY KEY (kind, item_id)
 );
+
+-- Acessos por item do site (contados no próprio site, sem robôs e sem as visitas do Pedro).
+-- kind: blog (articles.id), game (games.slug), column (columns.id: cliques no site para ler no JB).
+-- imported: estimativa da Cloudflare Web Analytics antes do contador existir.
+CREATE TABLE IF NOT EXISTS page_views (
+  kind       TEXT NOT NULL,
+  item_id    TEXT NOT NULL,
+  views      INTEGER NOT NULL DEFAULT 0,
+  imported   INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (kind, item_id)
+);

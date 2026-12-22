@@ -27,6 +27,7 @@ import * as briefing from './briefing.js';
 import * as alexa from './alexa.js';
 import { imageSize } from './imagesize.js';
 import * as tags from './tags.js';
+import * as views from './views.js';
 import { applyMentions, compose, getMentions, saveMentions } from './compose.js';
 
 const MAX_UPLOAD = 100 * 1024 * 1024; // limite de corpo de requisição dos Workers
@@ -551,6 +552,12 @@ async function handleApi(request, env, url) {
       }
       if (pathname === '/api/tags/auto' && method === 'POST') return json({ tagged: await tags.autoTagNew(env) });
 
+      // Acessos por item (listas do app).
+      const vk = pathname.match(/^\/api\/views\/([a-z]+)$/);
+      if (vk && method === 'GET') {
+        if (!views.VIEW_KINDS.has(vk[1])) return fail('Tipo inválido.', 400);
+        return json({ views: await views.viewsOf(env, vk[1]) });
+      }
       // Aba "Coberturas" do app: lista, edição e exclusão.
       if (pathname === '/api/site/games' && method === 'GET') {
         return json({ games: await site.listGames(env, 200), active: (await coverage.get(env)).slug || null });
@@ -834,6 +841,17 @@ async function handleMainSite(request, env, url) {
 
 /** Atualizações da página ao vivo: posts novos (já em HTML) e o placar. */
 async function handlePublicApi(request, env, url) {
+  // Contador de acessos: o site.js avisa cada página de cobertura/blog aberta e cada clique numa coluna.
+  // As visitas do Pedro (logado) e de robôs não contam.
+  if (url.pathname === '/api/public/hit' && request.method === 'POST') {
+    try {
+      if (!(await isLoggedIn(request, env))) {
+        const text = await request.text();
+        if (text.length < 2000) await views.recordHit(env, JSON.parse(text || '{}'), request.headers.get('User-Agent') || '');
+      }
+    } catch { /* aviso malformado: ignora */ }
+    return new Response(null, { status: 204 });
+  }
   const m = url.pathname.match(/^\/api\/public\/c\/([^/]+)$/);
   if (!m || request.method !== 'GET') return fail('Rota não encontrada.', 404);
   const game = await site.getGame(env, decodeURIComponent(m[1]));
