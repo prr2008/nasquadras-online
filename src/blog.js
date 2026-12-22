@@ -172,6 +172,8 @@ export async function updateArticle(env, id, input) {
     `UPDATE articles SET slug = ?, title = ?, summary = ?, body_html = ?, cover_key = ?, category = ?, status = ?,
        published_at = ?, updated_at = ? WHERE id = ?`,
   ).bind(slug, a.title, a.summary, body, a.cover_key, a.category, a.status, publishedAt, now, id).run();
+  // Publicado à mão antes da hora: o agendamento não vale mais.
+  if (a.status === 'published') await env.DB.prepare('DELETE FROM article_schedule WHERE article_id = ?').bind(id).run();
   return getArticleById(env, id);
 }
 
@@ -193,11 +195,15 @@ export async function importArticle(env, input) {
 }
 
 export async function deleteArticle(env, id) {
+  await env.DB.prepare('DELETE FROM article_schedule WHERE article_id = ?').bind(id).run();
   return (await env.DB.prepare('DELETE FROM articles WHERE id = ?').bind(id).run()).meta.changes > 0;
 }
 
 export async function getArticleById(env, id) {
-  return env.DB.prepare('SELECT * FROM articles WHERE id = ?').bind(id).first();
+  return env.DB.prepare(
+    `SELECT a.*, s.run_at AS scheduled_at, s.announce AS scheduled_announce
+     FROM articles a LEFT JOIN article_schedule s ON s.article_id = a.id WHERE a.id = ?`,
+  ).bind(id).first();
 }
 
 export async function getArticleBySlug(env, slug, { includeDrafts = false } = {}) {
@@ -209,7 +215,11 @@ export async function getArticleBySlug(env, slug, { includeDrafts = false } = {}
 
 /** Lista para o app (inclui rascunhos), sem o corpo do texto. */
 export async function listAllArticles(env) {
-  const { results } = await env.DB.prepare(`SELECT ${COLS} FROM articles ORDER BY COALESCE(published_at, updated_at) DESC LIMIT 300`).all();
+  const { results } = await env.DB.prepare(
+    `SELECT ${COLS.split(', ').map((c) => `a.${c}`).join(', ')}, s.run_at AS scheduled_at
+     FROM articles a LEFT JOIN article_schedule s ON s.article_id = a.id
+     ORDER BY s.run_at IS NULL, s.run_at ASC, COALESCE(a.published_at, a.updated_at) DESC LIMIT 300`,
+  ).all();
   return results;
 }
 

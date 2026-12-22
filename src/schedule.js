@@ -187,7 +187,7 @@ async function threadsPost(env, text, media, replyToId, topicTag) {
   return threads.publish(env, containerId);
 }
 
-async function appendHistory(env, entry) {
+export async function appendHistory(env, entry) {
   const list = JSON.parse((await env.KV.get('history')) || '[]');
   list.unshift({ ...entry, at: new Date().toISOString() });
   await env.KV.put('history', JSON.stringify(list.slice(0, 40)));

@@ -17,6 +17,7 @@
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--panel-2); color: var(--muted); }
 .badge.published { background: rgba(60, 207, 142, .15); color: var(--ok); }
+.badge.scheduled { background: rgba(255, 138, 61, .16); color: var(--accent); }
 .badge.draft { background: rgba(255, 194, 75, .12); color: var(--warn); }
 
 .doc-form { display: grid; gap: 12px; }

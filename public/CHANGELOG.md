@@ -2,6 +2,11 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.46 — 22/12/2026
+- **Agendar no Blog:** novo botão "⏰ Agendar" no editor de artigos. Escolha a data e a hora, e o texto entra no site sozinho. Até lá ele fica como rascunho e pode ser editado.
+- Dá para mudar o horário, cancelar ou publicar antes. Os agendados aparecem no topo da lista do Blog, com o horário.
+- Com a opção de divulgar marcada, o app avisa no Threads e no Bluesky na hora da publicação. Se a divulgação falhar, o artigo entra no ar do mesmo jeito e o aviso aparece em "Últimos posts".
+
 ## 1.45 — 20/12/2026
 - Ajuda do fio no X: o botão **?** na barra da cobertura explica o passo a passo do dia do jogo, o custo por post e a configuração das chaves.
 - As novidades e as ajudas agora mostram listas numeradas e tabelas.

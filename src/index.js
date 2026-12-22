@@ -9,6 +9,7 @@ import * as lnb from './lnb.js';
 import * as fiba from './fiba.js';
 import * as site from './site.js';
 import * as blog from './blog.js';
+import * as blogschedule from './blogschedule.js';
 import * as pages from './pages.js';
 import * as coluna from './coluna.js';
 import * as zona from './zona.js';
@@ -469,12 +470,24 @@ async function handleApi(request, env, url) {
           return a ? json(a) : fail('Artigo não encontrado.', 404);
         }
         if (method === 'PUT') {
-          const a = await blog.updateArticle(env, id, await body(request));
+          const input = await body(request);
+          // O artigo pode ter saído pelo agendamento com o editor aberto: salvar
+          // o rascunho não o tira do ar (só o botão "Voltar para rascunho").
+          if (input.status !== 'published' && !input.unpublish && (await blog.getArticleById(env, id))?.status === 'published') {
+            return fail('Este artigo já foi publicado. Copie o que mudou, recarregue a página e use "Atualizar publicação".', 409);
+          }
+          const a = await blog.updateArticle(env, id, input);
           return a ? json(a) : fail('Artigo não encontrado.', 404);
         }
         if (method === 'DELETE') {
           return (await blog.deleteArticle(env, id)) ? json({ ok: true }) : fail('Artigo não encontrado.', 404);
         }
+      }
+      const artSched = pathname.match(/^\/api\/blog\/(\d+)\/schedule$/);
+      if (artSched && (method === 'PUT' || method === 'DELETE')) {
+        const id = Number(artSched[1]);
+        const a = method === 'PUT' ? await blogschedule.set(env, id, await body(request)) : await blogschedule.cancel(env, id);
+        return a ? json(a) : fail('Artigo não encontrado.', 404);
       }
       const col = pathname.match(/^\/api\/coluna\/(\d+)$/);
       if (col && method === 'PUT') {
@@ -919,6 +932,10 @@ export default {
   async scheduled(event, env, ctx) {
     // A cada minuto: publica os posts agendados que venceram.
     ctx.waitUntil(schedule.runDue(env, { next: chainNext(env) }).catch((err) => console.error('agendados', err)));
+    // A cada minuto: publica o artigo do blog com hora marcada que venceu.
+    ctx.waitUntil(blogschedule.runDue(env, (env.SITE_URL || 'https://nasquadras.online').replace(/\/$/, ''))
+      .then((r) => r && console.log('blog agendado publicado', JSON.stringify(r)))
+      .catch((err) => console.error('blog agendado', err.message)));
     // A cada hora (minuto 37): confere o feed do podcast e divulga episódio novo.
     if (podcast.configured(env) && new Date(event.scheduledTime).getUTCMinutes() === 37) {
       const origin = (env.SITE_URL || 'https://nasquadras.online').replace(/\/$/, '');

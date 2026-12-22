@@ -3,6 +3,7 @@
 const $ = (sel) => document.querySelector(sel);
 const NQ = () => window.NQ;
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+const fmtWhen = (ms) => new Date(ms).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const siteOrigin = () => (location.hostname === 'app.nasquadras.online' ? 'https://nasquadras.online' : location.origin);
 
 // ---------- Navegação entre Ao vivo / Blog / Páginas ----------
@@ -267,8 +268,8 @@ async function listArticles() {
   list.innerHTML = data.articles.length ? data.articles.map((a) => `
     <li><a href="#blog/${a.id}">
       <strong>${NQ().esc(a.title)}</strong>
-      <span class="meta"><span class="badge ${a.status}">${a.status === 'published' ? 'Publicado' : 'Rascunho'}</span>
-      ${NQ().esc(a.category)} · ${fmtDate(a.published_at || a.updated_at)}</span>
+      <span class="meta"><span class="badge ${a.scheduled_at ? 'scheduled' : a.status}">${a.status === 'published' ? 'Publicado' : a.scheduled_at ? `⏰ Agendado · ${fmtWhen(a.scheduled_at)}` : 'Rascunho'}</span>
+      ${NQ().esc(a.category)}${a.scheduled_at ? '' : ` · ${fmtDate(a.published_at || a.updated_at)}`}</span>
     </a></li>`).join('') : '<li class="empty-item">Nenhum artigo ainda. Toque em "Novo artigo".</li>';
 }
 
@@ -388,9 +389,14 @@ function renderCover() {
 
 function renderStatus() {
   const published = article?.status === 'published';
-  $('#blog-status').textContent = article?.id ? (published ? 'Publicado' : 'Rascunho') : 'Novo';
-  $('#blog-status').className = `badge ${published ? 'published' : 'draft'}`;
-  $('#blog-publish').textContent = published ? 'Atualizar publicação' : 'Publicar';
+  const at = published ? null : article?.scheduled_at;
+  $('#blog-status').textContent = at ? `⏰ Agendado · ${fmtWhen(at)}` : article?.id ? (published ? 'Publicado' : 'Rascunho') : 'Novo';
+  $('#blog-status').className = `badge ${published ? 'published' : at ? 'scheduled' : 'draft'}`;
+  $('#blog-publish').textContent = published ? 'Atualizar publicação' : at ? 'Publicar agora' : 'Publicar';
+  $('#blog-save').textContent = at ? 'Salvar alterações' : 'Salvar rascunho';
+  $('#blog-sched-open').hidden = published;
+  $('#blog-sched-open').textContent = at ? '⏰ Mudar horário' : '⏰ Agendar';
+  if (published) $('#blog-sched-panel').hidden = true;
   $('#blog-save').hidden = published; // publicado: alterações saem direto com "Atualizar"
   $('#blog-unpublish').hidden = !published;
   $('#blog-delete').hidden = !article?.id;
@@ -411,7 +417,8 @@ async function openArticle(id) {
   $('#blog-category').value = article.category || 'NBB';
   setHtml(blogQuill, article.body_html || '');
   $('#blog-saved').textContent = article.updated_at ? `Salvo em ${new Date(article.updated_at).toLocaleString('pt-BR')}` : '';
-  $('#blog-announce').checked = false;
+  $('#blog-announce').checked = Boolean(article.scheduled_at && article.scheduled_announce);
+  $('#blog-sched-panel').hidden = true;
   const stored = article.id ? (await tagMap('blog', true))[String(article.id)] : null;
   blogTagsTouched = Boolean(stored) || article.status === 'published';
   renderTagPicker('#blog-tags', stored || (blogTagsTouched ? [] : suggestTags(`${article.title || ''} ${article.summary || ''} ${article.category === 'NBB' ? 'NBB' : ''}`)));
@@ -463,7 +470,7 @@ $('#blog-cover-file').addEventListener('change', async (e) => {
 });
 $('#blog-cover-remove').addEventListener('click', () => { article.cover_key = null; renderCover(); backupLocal(); });
 
-async function saveArticle(status) {
+async function saveArticle(status, { unpublish = false } = {}) {
   const payload = {
     title: $('#blog-title').value.trim(),
     summary: $('#blog-summary').value.trim(),
@@ -471,6 +478,7 @@ async function saveArticle(status) {
     cover_key: article.cover_key || null,
     body_html: getHtml(blogQuill),
     status,
+    ...(unpublish ? { unpublish: true } : {}),
   };
   if (!payload.title) { NQ().toast('Dê um título ao artigo.'); $('#blog-title').focus(); return null; }
   const wasPublished = article.status === 'published';
@@ -504,7 +512,7 @@ async function announceText(text) {
 }
 
 $('#blog-save').addEventListener('click', async () => {
-  try { if (await saveArticle('draft')) NQ().toast('Rascunho salvo.'); } catch (err) { NQ().toast(err.message); }
+  try { if (await saveArticle('draft')) NQ().toast(article.scheduled_at ? 'Alterações salvas. O agendamento continua valendo.' : 'Rascunho salvo.'); } catch (err) { NQ().toast(err.message); }
 });
 
 $('#blog-publish').addEventListener('click', async () => {
@@ -518,9 +526,71 @@ $('#blog-publish').addEventListener('click', async () => {
   } catch (err) { NQ().toast(err.message); }
 });
 
+// ---------- Agendar a publicação ----------
+
+const schedPad = (n) => String(n).padStart(2, '0');
+const toLocalInput = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${schedPad(d.getMonth() + 1)}-${schedPad(d.getDate())}T${schedPad(d.getHours())}:${schedPad(d.getMinutes())}`; };
+
+$('#blog-sched-open').addEventListener('click', () => {
+  const panel = $('#blog-sched-panel');
+  if (!panel.hidden) { panel.hidden = true; return; }
+  const at = article.scheduled_at;
+  $('#blog-sched-heading').textContent = at ? `Agendado para ${fmtWhen(at)}` : 'Agendar publicação';
+  $('#blog-sched-save').textContent = at ? 'Salvar horário' : 'Agendar';
+  $('#blog-sched-cancel').hidden = !at;
+  // Sem horário: daqui a cerca de 1 hora, em múltiplo de 5 minutos.
+  $('#blog-sched-at').value = toLocalInput(at || Math.ceil((Date.now() + 3600e3) / 300e3) * 300e3);
+  panel.hidden = false;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+$('#blog-sched-close').addEventListener('click', () => { $('#blog-sched-panel').hidden = true; });
+
+/** Guarda só o agendamento; o texto em edição não é tocado. */
+async function putSchedule(runAt) {
+  const r = await NQ().api(`/api/blog/${article.id}/schedule`, { runAt, announce: $('#blog-announce').checked }, 'PUT');
+  article.scheduled_at = r.scheduled_at;
+  article.scheduled_announce = r.scheduled_announce;
+  renderStatus();
+}
+
+$('#blog-sched-save').addEventListener('click', async () => {
+  const runAt = new Date($('#blog-sched-at').value).getTime();
+  if (!Number.isFinite(runAt)) { NQ().toast('Escolha a data e a hora.'); return; }
+  if (runAt <= Date.now()) { NQ().toast('Esse horário já passou.'); return; }
+  const btn = $('#blog-sched-save');
+  btn.disabled = true;
+  try {
+    if (!(await saveArticle('draft'))) return;
+    await putSchedule(runAt);
+    $('#blog-sched-panel').hidden = true;
+    NQ().toast(`Artigo agendado para ${fmtWhen(runAt)}.${$('#blog-announce').checked ? ' Vai ser divulgado no Threads e no Bluesky.' : ''}`, 6000);
+  } catch (err) { NQ().toast(err.message, 6000); } finally { btn.disabled = false; }
+});
+
+$('#blog-sched-cancel').addEventListener('click', async () => {
+  if (!confirm('Cancelar o agendamento? O texto continua salvo como rascunho.')) return;
+  try {
+    await NQ().api(`/api/blog/${article.id}/schedule`, undefined, 'DELETE');
+    article.scheduled_at = null;
+    article.scheduled_announce = null;
+    renderStatus();
+    $('#blog-sched-panel').hidden = true;
+    NQ().toast('Agendamento cancelado. O texto segue como rascunho.');
+  } catch (err) { NQ().toast(err.message); }
+});
+
+// Já agendado: marcar ou desmarcar a divulgação vale na hora.
+$('#blog-announce').addEventListener('change', async () => {
+  if (!article?.scheduled_at || article.status === 'published') return;
+  try {
+    await putSchedule(article.scheduled_at);
+    NQ().toast($('#blog-announce').checked ? 'O agendamento vai divulgar no Threads e no Bluesky.' : 'O agendamento não vai divulgar nas redes.');
+  } catch (err) { $('#blog-announce').checked = !$('#blog-announce').checked; NQ().toast(err.message); }
+});
+
 $('#blog-unpublish').addEventListener('click', async () => {
   if (!confirm('Tirar o artigo do ar? Ele volta a ser rascunho e o link deixa de funcionar.')) return;
-  try { await saveArticle('draft'); NQ().toast('Artigo voltou para rascunho.'); } catch (err) { NQ().toast(err.message); }
+  try { await saveArticle('draft', { unpublish: true }); NQ().toast('Artigo voltou para rascunho.'); } catch (err) { NQ().toast(err.message); }
 });
 
 $('#blog-preview').addEventListener('click', async () => {

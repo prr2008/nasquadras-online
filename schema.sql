@@ -45,6 +45,15 @@ CREATE TABLE IF NOT EXISTS articles (
 );
 CREATE INDEX IF NOT EXISTS articles_pub ON articles (status, published_at DESC);
 
+-- Artigos com hora marcada (Blog → Agendar): seguem como rascunho até run_at.
+CREATE TABLE IF NOT EXISTS article_schedule (
+  article_id INTEGER PRIMARY KEY,
+  run_at     INTEGER NOT NULL,
+  announce   INTEGER NOT NULL DEFAULT 0, -- 1 = divulgar no Threads e no Bluesky ao publicar
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS article_schedule_due ON article_schedule (run_at);
+
 -- Páginas fixas editáveis no app: sobre, coluna, zona-de-conforto.
 CREATE TABLE IF NOT EXISTS pages (
   slug       TEXT PRIMARY KEY,

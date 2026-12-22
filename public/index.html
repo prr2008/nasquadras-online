@@ -308,7 +308,20 @@
         <div class="doc-actions">
           <button type="button" id="blog-save" class="ghost">Salvar rascunho</button>
           <button type="button" id="blog-preview" class="ghost">Pré-visualizar</button>
+          <button type="button" id="blog-sched-open" class="ghost">⏰ Agendar</button>
           <button type="button" id="blog-publish" class="primary">Publicar</button>
+        </div>
+        <div id="blog-sched-panel" class="sched-panel" hidden>
+          <div class="sched-head">
+            <strong id="blog-sched-heading">Agendar publicação</strong>
+            <button type="button" id="blog-sched-close" class="link small">Fechar</button>
+          </div>
+          <label class="sched-field">Data e hora <input type="datetime-local" id="blog-sched-at"></label>
+          <p class="sched-note">O texto fica como rascunho e entra no site sozinho nesse horário. Você pode continuar editando até lá: vale a última versão salva.</p>
+          <div class="sched-buttons">
+            <button type="button" id="blog-sched-save" class="primary">Agendar</button>
+            <button type="button" id="blog-sched-cancel" class="link small danger" hidden>Cancelar agendamento</button>
+          </div>
         </div>
         <div class="doc-actions secondary">
           <button type="button" id="blog-unpublish" class="link small" hidden>Voltar para rascunho</button>
@@ -528,7 +541,7 @@
     </section>
 
     <footer class="foot">
-      <button id="changelog-open" type="button" class="link small">Novidades · v1.45</button>
+      <button id="changelog-open" type="button" class="link small">Novidades · v1.46</button>
       <button id="logout" type="button" class="link small">Sair</button>
     </footer>
   </main>
