@@ -63,7 +63,7 @@ No Worker: **Settings → Variables and Secrets → Add**, sempre com o tipo **S
 | `SESSION_SECRET` | Uma frase longa e aleatória qualquer (só o servidor usa) |
 | `THREADS_APP_SECRET` | A "Chave secreta do app" do Threads, no painel da Meta |
 | `BLUESKY_APP_PASSWORD` | A senha de app criada no Bluesky (nunca a senha principal) |
-| `BUFFER_API_KEY` | (opcional) Chave da API do Buffer, em publish.buffer.com → Settings → API. Só para mandar os agendados ao X |
+| `BUFFER_API_KEY` | (opcional) Chave da API do Buffer, em publish.buffer.com → Settings → API, com todas as permissões (vídeo exige `assets:write`). Para o X e o TikTok |
 | `X_API_KEY`, `X_API_SECRET` | (opcional) "API Key and Secret" do app no developer.x.com → Projects & Apps → Keys and tokens. Para o fio da cobertura no X |
 | `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | (opcional) "Access Token and Secret" da conta @prr2008, gerados **depois** de pôr o app em *Read and write* (User authentication settings) |
 

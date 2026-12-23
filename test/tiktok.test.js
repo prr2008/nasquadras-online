@@ -115,3 +115,42 @@ test('vídeo só para o TikTok não mexe na cobertura', async () => {
   const b = await schedule.create(e, input({ thread: 'start', title: 'Jogo', targets: { tiktok: true, threads: true } }), 'https://a');
   assert.equal(b.thread, 'start');
 });
+
+// Envio do arquivo ao Buffer (em vez do endereço).
+function uploadEnv() {
+  const m = new Map();
+  return { ...env(), BUFFER_ORG: 'org1',
+    KV: { get: async (k) => m.get(k) ?? null, put: async (k, v) => void m.set(k, v) },
+    MEDIA: { get: async (k) => (k === KEY ? { size: 5, body: 'bytes' } : null) } };
+}
+function mockUpload(status, body = {}, post = { post: { id: 'p1' } }) {
+  const log = { uploads: [], posts: [] };
+  globalThis.fetch = async (u, init) => {
+    if (String(u).startsWith('https://uploads.buffer.com/')) { log.uploads.push(init); return new Response(JSON.stringify(body), { status }); }
+    log.posts.push(JSON.parse(init.body).variables.input);
+    return new Response(JSON.stringify({ data: { createPost: post } }));
+  };
+  return log;
+}
+const video = [{ key: KEY, kind: 'video', url: `https://a/m/${KEY}` }];
+
+test('vídeo: envia o arquivo, usa o id e não envia duas vezes', async () => {
+  const e = uploadEnv(); const log = mockUpload(201, { id: 'asset1', status: 'ready' });
+  await buffer.tiktokNow(e, { text: 'a', media: video });
+  await buffer.postNow(e, { text: 'a', media: video });
+  assert.equal(log.uploads.length, 1);
+  assert.equal(log.uploads[0].headers['Upload-Length'], '5');
+  assert.equal(log.uploads[0].headers['Upload-Metadata'], `filename ${btoa(KEY)},organizationId ${btoa('org1')}`);
+  assert.deepEqual(log.posts.map((p) => p.assets), [[{ video: { id: 'asset1' } }], [{ video: { id: 'asset1' } }]]);
+});
+
+test('vídeo: chave sem permissão vira um aviso que diz o que fazer', async () => {
+  mockUpload(403, {}, { message: 'Invalid post: Video could not be read from its URL.' });
+  await assert.rejects(buffer.tiktokNow(uploadEnv(), { text: 'a', media: video }), /crie uma nova com todas as permissões/);
+});
+
+test('vídeo que o Buffer não abre não gera post', async () => {
+  const log = mockUpload(422);
+  await assert.rejects(buffer.tiktokNow(uploadEnv(), { text: 'a', media: video }), /MP4/);
+  assert.equal(log.posts.length, 0);
+});

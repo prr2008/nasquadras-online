@@ -51,6 +51,8 @@
     "BLUESKY_HANDLE": "prr2008.bsky.social",
     // Canal do X (@prr2008) no Buffer: os posts agendados para o X vão para lá.
     "BUFFER_X_CHANNEL": "68d5bf2f64332ee3985c74c8",
+    // Organização no Buffer: dona dos vídeos enviados (não é segredo).
+    "BUFFER_ORG": "68d5bd8abcdc68f8fd07fe6d",
     // Canal do TikTok (@prr20080) no Buffer. Vazio = botão TikTok desligado no app.
     "BUFFER_TIKTOK_CHANNEL": "6b2c13ad01be4a856cccdae3",
     // Endereço oficial do site: links canônicos, RSS, sitemap e divulgações.

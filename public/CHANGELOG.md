@@ -2,6 +2,10 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.51 — 23/12/2026
+- **Vídeo no TikTok e no X (pelo Buffer):** corrige o erro "Video could not be read from its URL". O app agora envia o arquivo direto ao Buffer.
+- A chave do Buffer precisa da permissão de enviar arquivos. Se faltar, o app avisa para criar uma chave nova.
+
 ## 1.50 — 23/12/2026
 - **TikTok no app:** novo destino "TikTok" no Ao vivo, para publicar na hora ou agendar. Ele envia o vídeo pelo Buffer, com o texto do post como legenda e até 5 hashtags.
 - O TikTok só aceita post com vídeo e se desmarca sozinho depois de cada envio, para a cobertura não ir parar lá sem querer.

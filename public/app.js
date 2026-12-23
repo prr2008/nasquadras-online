@@ -1199,7 +1199,7 @@ $('#publish').addEventListener('click', async () => {
 
   if (toTiktok) {
     const row = progressRow('TikTok');
-    row.set('Enviando ao Buffer…');
+    row.set('Enviando o vídeo ao Buffer…');
     jobs.push(api('/api/tiktok/post', { text, tags, media })
       .then(() => { row.ok(null); row.set('Enviado pelo Buffer ✓'); result.tiktok = true; })
       .catch((err) => { row.bad(err.message); result.tiktokError = err.message; }));
