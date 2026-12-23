@@ -138,9 +138,9 @@ function coverSection(items) {
     </section>`;
 }
 
-export function homePage({ games, articles, origin, home = '/', columns = [], latestEpisode = null, support = null, latestPodcast = null, podcasts = null }) {
-  const live = games.find((g) => g.status === 'live' && g.period !== 'FINAL');
-  const liveBlock = live ? `<section class="live-hero">
+/** Faixa da cobertura que está no ar (Início e página do TikTok). */
+function liveHero(live) {
+  return live ? `<section class="live-hero">
       <a href="/c/${esc(live.slug)}" class="live-hero-link">
         <span class="live-pill">Ao vivo agora</span>
         <strong>${esc(live.title)}</strong>
@@ -148,6 +148,11 @@ export function homePage({ games, articles, origin, home = '/', columns = [], la
         <span class="hero-cta">Acompanhar a cobertura →</span>
       </a>
     </section>` : '';
+}
+
+export function homePage({ games, articles, origin, home = '/', columns = [], latestEpisode = null, support = null, latestPodcast = null, podcasts = null }) {
+  const live = games.find((g) => g.status === 'live' && g.period !== 'FINAL');
+  const liveBlock = liveHero(live);
 
   const coverages = games.filter((g) => g !== live).slice(0, 4);
   const cover = coverSection(latestItems({ games, columns, articles, podcasts: podcasts || (latestPodcast ? [latestPodcast] : []), skip: live }));
@@ -396,6 +401,36 @@ export function resultsPage({ b, origin, home = '/' }) {
       ${block('NBA', b.nba, 'Sem jogos da NBA.')}
       <p class="rs-credit">Dados: LNB e ESPN. Também na Alexa ("Alexa, abre Nas Quadras") e no atalho da Siri.</p>
     </article>`,
+  });
+}
+
+/** Página /tiktok: chegada de quem vem dos vídeos. A coluna do JB vem primeiro. */
+export function tiktokPage({ live = null, game = null, article = null, columns = [], podcast = null, origin, home = '/' }) {
+  const link = (href, title, text, external = false) => `<a class="promo-card" href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}><strong>${esc(title)}</strong><span>${esc(text)}</span></a>`;
+  return layout({
+    title: 'Veio do TikTok? · Nas Quadras',
+    description: 'A coluna Nas Quadras no Jornal do Brasil, as coberturas ao vivo e o podcast de basquete de Pedro Rodrigues.',
+    image: columns[0]?.image_key ? coverUrl(origin, columns[0].image_key) : columns[0]?.image_url || '',
+    url: `${origin}/tiktok`,
+    type: 'website',
+    nav: '',
+    home,
+    head: '<meta name="robots" content="noindex, follow">',
+    body: `<div class="landing">
+      <section class="intro">
+        <h1 class="page-title">Veio do TikTok?</h1>
+        <p class="lede">O vídeo é só o começo. Leia a coluna, acompanhe os jogos do NBB e ouça o podcast.</p>
+      </section>
+      ${liveHero(live)}
+      ${featureColumn(columns)}
+      <section class="home-block promo landing-links" aria-label="Mais do Nas Quadras">
+        ${game ? link(`/c/${game.slug}`, 'Coberturas', `Mais recente: ${game.title}`) : link('/c', 'Coberturas', 'Os jogos do NBB, lance a lance')}
+        ${podcast ? link(`/podcast/${podcast.slug}`, 'Podcast', `Episódio mais recente: ${podcast.title}`) : link('/podcast', 'Podcast', 'NBA e NBB, dentro e fora da quadra')}
+        ${article ? link(`/blog/${article.slug}`, 'Blog', article.title) : ''}
+        ${link('https://www.youtube.com/@prr2008', 'Entrevistas', 'Mais conversas com jogadores e técnicos no YouTube ↗', true)}
+      </section>
+      ${newsletterBox()}
+    </div>`,
   });
 }
 

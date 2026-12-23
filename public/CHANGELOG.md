@@ -2,6 +2,11 @@
 
 Registro das mudanças no app e no site a partir da versão 1.0. A versão mais recente fica no topo.
 
+## 1.50 — 23/12/2026
+- **TikTok no app:** novo destino "TikTok" no Ao vivo, para publicar na hora ou agendar. Ele envia o vídeo pelo Buffer, com o texto do post como legenda e até 5 hashtags.
+- O TikTok só aceita post com vídeo e se desmarca sozinho depois de cada envio, para a cobertura não ir parar lá sem querer.
+- **Página nasquadras.online/tiktok:** o endereço para a bio e para o fim dos vídeos. Mostra a coluna mais recente primeiro, depois coberturas, podcast, blog, entrevistas e newsletter.
+
 ## 1.49 — 22/12/2026
 - Acessos nas listas do app: cada cobertura e cada texto publicado do blog mostram quantos acessos de leitores tiveram; cada coluna mostra quantos cliques o site levou para o Jornal do Brasil.
 - O contador ignora robôs e as suas próprias visitas: o "Ver site ↗" do app marca o aparelho para não contar (ou abra o site com ?nao-contar). Antes do contador, vale a estimativa da Cloudflare.

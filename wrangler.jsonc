@@ -51,6 +51,8 @@
     "BLUESKY_HANDLE": "prr2008.bsky.social",
     // Canal do X (@prr2008) no Buffer: os posts agendados para o X vão para lá.
     "BUFFER_X_CHANNEL": "68d5bf2f64332ee3985c74c8",
+    // Canal do TikTok no Buffer. Vazio = botão TikTok desligado no app.
+    "BUFFER_TIKTOK_CHANNEL": "",
     // Endereço oficial do site: links canônicos, RSS, sitemap e divulgações.
     "SITE_URL": "https://nasquadras.online",
     // Chave pública do IndexNow (servida em /<chave>.txt; não é segredo).

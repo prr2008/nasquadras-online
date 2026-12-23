@@ -157,6 +157,7 @@
           <span id="count-threads" class="count">Threads 0/500</span>
           <span id="count-bluesky" class="count">Bluesky 0/300</span>
           <span id="count-mastodon" class="count" hidden>Mastodon 0/500</span>
+          <span id="count-tiktok" class="count" hidden>TikTok 0/2200</span>
           <span id="count-x" class="count" title="Limite do X (Twitter)">X 0/280</span>
         </div>
       </div>
@@ -167,6 +168,7 @@
         <label class="target" id="t-mastodon-wrap" title="Publica no Mastodon"><input type="checkbox" id="t-mastodon"><span>Mastodon</span></label>
         <label class="target"><input type="checkbox" id="t-site" checked><span>Site</span></label>
         <label class="target" id="t-x-wrap" title="Publica no X pelo Buffer"><input type="checkbox" id="t-x"><span>X</span></label>
+        <label class="target" id="t-tiktok-wrap" title="Conecte o TikTok no Buffer"><input type="checkbox" id="t-tiktok" disabled><span>TikTok</span></label>
       </div>
 
       <!-- VERSÃO PARA O X (aparece quando o texto passa de 280 ou ao tocar em "Editar texto do X") -->
@@ -208,6 +210,7 @@
         <p class="sched-note" id="sched-thread-note"></p>
         <p class="sched-note">Destinos: <span id="sched-targets"></span> <small>(use as opções acima para mudar)</small></p>
         <p id="sched-x-note" class="sched-note" hidden>O X vai para a fila do Buffer no mesmo horário, com a versão para o X.</p>
+        <p id="sched-tiktok-note" class="sched-note" hidden>O vídeo vai para a fila do TikTok no Buffer, no mesmo horário.</p>
         <p id="sched-seq-note" class="sched-note sched-seq" hidden></p>
         <div class="sched-buttons">
           <button id="sched-save" type="button" class="primary">Agendar</button>
@@ -541,7 +544,7 @@
     </section>
 
     <footer class="foot">
-      <button id="changelog-open" type="button" class="link small">Novidades · v1.49</button>
+      <button id="changelog-open" type="button" class="link small">Novidades · v1.50</button>
       <button id="logout" type="button" class="link small">Sair</button>
     </footer>
   </main>

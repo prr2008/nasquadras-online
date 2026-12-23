@@ -415,3 +415,7 @@ img, video { max-width: 100%; display: block; }
 .game-head .byline { margin: 6px 0 0; }
 .about-portrait { display: block; width: 240px; max-width: 70%; height: auto; border-radius: 50%; margin: 8px auto 24px; box-shadow: 0 0 0 4px var(--panel), 0 0 0 6px var(--accent); background: #f6e3cc; }
 @media (max-width: 520px) { .brand-avatar { width: 28px; height: 28px; } }
+
+/* Chegada do TikTok (/tiktok) */
+.landing { max-width: 640px; margin: 0 auto; }
+.landing .intro .lede { margin-bottom: 0; }

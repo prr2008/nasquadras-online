@@ -675,6 +675,7 @@ function onTextChange() {
   cx.textContent = `X ${nx}/${X_MAX}`;
   cx.className = `count ${nx > X_MAX ? 'over' : nx > X_MAX - 20 ? 'near' : ''}`;
   renderX();
+  renderTiktok();
   renderWarnings();
   watchLink();
 }
@@ -804,6 +805,38 @@ function resetX() {
   renderX();
 }
 
+// ---------- TikTok pelo Buffer ----------
+// Só vídeo. A opção não fica guardada: desmarca depois de cada post, para os
+// posts da cobertura não irem parar no TikTok sem querer.
+const TIKTOK_MAX = 2200;
+state.tiktok = false; // vira true quando o canal do TikTok está ok (schedule.js)
+
+function tiktokOn() { return state.tiktok && $('#t-tiktok').checked; }
+const hasVideo = () => state.media.some((m) => m.kind === 'video');
+
+/** O que impede o envio ao TikTok (vazio = pode ir). */
+function tiktokProblem() {
+  if (!tiktokOn()) return '';
+  if (!hasVideo()) return 'TikTok: anexe um vídeo (ou desmarque o TikTok).';
+  if (finalText().length > TIKTOK_MAX) return `TikTok: a legenda passa de ${TIKTOK_MAX} caracteres.`;
+  const d = state.media.find((m) => m.kind === 'video').duration;
+  if (d && (d < 3 || d > 600)) return 'TikTok: o vídeo precisa ter de 3 segundos a 10 minutos.';
+  return '';
+}
+
+function renderTiktok() {
+  $('#t-tiktok').disabled = !state.tiktok;
+  $('#t-tiktok-wrap').title = state.tiktok ? 'Publica o vídeo no TikTok pelo Buffer' : 'Conecte o TikTok no Buffer para publicar por aqui';
+  const c = $('#count-tiktok');
+  const n = finalText().length;
+  c.hidden = !tiktokOn();
+  c.textContent = `TikTok ${n}/${TIKTOK_MAX}`;
+  c.className = `count ${n > TIKTOK_MAX ? 'over' : ''}`;
+}
+
+function resetTiktok() { $('#t-tiktok').checked = false; renderTiktok(); }
+
+$('#t-tiktok').addEventListener('change', onTextChange);
 $('#t-mastodon').checked = store.get('tm', true);
 $('#t-mastodon').addEventListener('change', () => { store.set('tm', $('#t-mastodon').checked); renderMastodonTarget(); onTextChange(); });
 $('#t-x').checked = store.get('tx', false);
@@ -890,6 +923,13 @@ function renderWarnings() {
     if (videos && xViaApi()) w.push('X: no fio direto o vídeo não vai (só texto e fotos). Para vídeo no X, desmarque o fio ou poste pelo app do X.');
     else if (videos && state.media.length > 1) w.push('X: só o vídeo será enviado.');
     else if (images > 4) w.push('X: só as 4 primeiras fotos serão enviadas.');
+  }
+  if (tiktokOn()) {
+    const problem = tiktokProblem();
+    if (problem) w.push(problem);
+    else if (state.media.length > 1) w.push('TikTok: só o primeiro vídeo será enviado.');
+    if (/https?:\/\//.test(bodyText())) w.push('TikTok: link na legenda não é clicável. Use "link na bio".');
+    if ((finalText().match(/#[\p{L}\p{N}_]*\p{L}/gu) || []).length > 5) w.push('TikTok: no máximo 5 hashtags.');
   }
   $('#warnings').textContent = w.join(' ');
   renderLinkPreview();
@@ -1093,13 +1133,15 @@ $('#publish').addEventListener('click', async () => {
   const toSite = $('#t-site').checked && Boolean(state.status?.coverage?.active);
   const toX = xOn();
   const toMastodon = mastodonOn();
+  const toTiktok = tiktokOn();
   const xt = toX ? xText() : '';
-  if (!toThreads && !toBsky && !toMastodon && !toSite && !toX) return toast('Escolha pelo menos um destino.');
+  if (!toThreads && !toBsky && !toMastodon && !toSite && !toX && !toTiktok) return toast('Escolha pelo menos um destino.');
   if (toX && xLength(xt) > X_MAX) return toast(`A versão para o X passa de ${X_MAX} caracteres.`);
   if (state.media.some((m) => m.status === 'uploading' || m.status === 'preparing')) return toast('Aguarde o envio das mídias terminar.');
   if (state.media.some((m) => m.status === 'failed')) return toast('Remova as mídias com erro antes de publicar.');
   const media = state.media.map(({ key, kind, mime, width, height, alt }) => ({ key, kind, mime, width, height, alt }));
   if (!text && !media.length) return toast('Escreva algo ou anexe uma mídia.');
+  if (tiktokProblem()) return toast(tiktokProblem());
   if (toThreads && glen(text) > THREADS_MAX) return toast(`Texto passa de ${THREADS_MAX} caracteres para o Threads.`);
 
   state.busy = true;
@@ -1155,14 +1197,22 @@ $('#publish').addEventListener('click', async () => {
       .catch((err) => { row.bad(err.message); result.xError = err.message; }));
   }
 
+  if (toTiktok) {
+    const row = progressRow('TikTok');
+    row.set('Enviando ao Buffer…');
+    jobs.push(api('/api/tiktok/post', { text, tags, media })
+      .then(() => { row.ok(null); row.set('Enviado pelo Buffer ✓'); result.tiktok = true; })
+      .catch((err) => { row.bad(err.message); result.tiktokError = err.message; }));
+  }
+
   await Promise.all(jobs);
   state.busy = false;
   $('#publish').disabled = false;
 
-  const anyOk = result.threads || result.bluesky || result.mastodon || result.site || result.x;
-  const anyFail = result.threadsError || result.blueskyError || result.mastodonError || result.siteError || result.xError;
+  const anyOk = result.threads || result.bluesky || result.mastodon || result.site || result.x || result.tiktok;
+  const anyFail = result.threadsError || result.blueskyError || result.mastodonError || result.siteError || result.xError || result.tiktokError;
   if (anyOk) {
-    api('/api/history', { text: (result.threads || result.bluesky || result.mastodon || result.site ? text : xt).slice(0, 200), threads: result.threads, bluesky: result.bluesky, mastodon: result.mastodon, site: result.site, x: result.x })
+    api('/api/history', { text: (result.threads || result.bluesky || result.mastodon || result.site || result.tiktok ? text : xt).slice(0, 200), threads: result.threads, bluesky: result.bluesky, mastodon: result.mastodon, site: result.site, x: result.x, tiktok: result.tiktok })
       .then((h) => renderHistory(h.items)).catch(() => {});
     if (inThread) refreshThread().catch(() => {});
   }
@@ -1172,6 +1222,7 @@ $('#publish').addEventListener('click', async () => {
     state.media = [];
     renderMedia();
     resetX();
+    resetTiktok();
     onTextChange();
     navigator.vibrate?.([20, 40, 20]);
     toast('Publicado!');
@@ -1189,6 +1240,7 @@ function renderHistory(items = []) {
         ${h.mastodon ? `<a href="${esc(h.mastodon)}" target="_blank" rel="noopener">Mastodon ↗</a>` : ''}
         ${h.site ? `<a href="${esc(h.site)}" target="_blank" rel="noopener">Site ↗</a>` : ''}
         ${typeof h.x === 'string' ? `<a href="${esc(h.x)}" target="_blank" rel="noopener">X ↗</a>` : h.x ? '<span>X ✓</span>' : ''}
+        ${h.tiktok ? '<span>TikTok ✓</span>' : ''}
       </div>
     </li>`).join('');
 }
@@ -1196,7 +1248,7 @@ function renderHistory(items = []) {
 // Funções compartilhadas com o editor do blog (editor.js).
 window.NQ = {
   api, toast, esc, compressImage, postThreads, threadOn, state, lnbRefresh, copyText,
-  finalText, bodyText, tagsValue, mastodonOn, xLength, X_MAX, glen, xOn, xText, renderX, resetX, renderMedia, renderWarnings, onTextChange, refreshThread, renderHistory,
+  finalText, bodyText, tagsValue, mastodonOn, xLength, X_MAX, glen, xOn, xText, renderX, resetX, tiktokOn, tiktokProblem, renderTiktok, resetTiktok, renderMedia, renderWarnings, onTextChange, refreshThread, renderHistory,
 };
 
 // ---------- Início ----------

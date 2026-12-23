@@ -1,7 +1,8 @@
 // Posts agendados: ficam no D1 e a rotina de cada minuto publica os que
 // venceram no Threads, no Bluesky e no site. O post pode abrir a cobertura do
 // jogo (vira o 1º do fio e cria a página no site) ou responder no fio.
-// A versão para o X vai para a fila do Buffer no momento do agendamento.
+// O X e o TikTok vão para a fila do Buffer no momento do agendamento. O id do
+// post do TikTok fica em targets.tiktokId (não precisa de coluna nova no D1).
 
 import * as threads from './threads.js';
 import * as bluesky from './bluesky.js';
@@ -10,7 +11,7 @@ import * as coverage from './coverage.js';
 import * as site from './site.js';
 import * as buffer from './buffer.js';
 import { graphemeLength } from './text.js';
-import { applyMentions, compose, getMentions } from './compose.js';
+import { applyMentions, compose, getMentions, splitTags } from './compose.js';
 
 const KEY_RE = /^[0-9]{13}-[0-9a-f-]{36}\.(jpg|png|webp|gif|mp4|mov|webm)$/;
 const THREAD_MODES = new Set(['start', 'reply', 'none']);
@@ -52,15 +53,18 @@ function validate(input, origin) {
   const media = cleanMedia(input.media);
   const t = input.targets || {};
   // As hashtags fixas vão junto, para cada rede montar o seu texto no horário.
-  const targets = { threads: Boolean(t.threads), bluesky: Boolean(t.bluesky), mastodon: Boolean(t.mastodon), site: Boolean(t.site), tags: String(t.tags || '').slice(0, 200) };
+  const targets = { threads: Boolean(t.threads), bluesky: Boolean(t.bluesky), mastodon: Boolean(t.mastodon), site: Boolean(t.site), tiktok: Boolean(t.tiktok), tags: String(t.tags || '').slice(0, 200) };
   const xText = input.x && typeof input.x.text === 'string' ? input.x.text.trim() : null;
-  if (!targets.threads && !targets.bluesky && !targets.mastodon && !targets.site && xText == null) throw new Error('Escolha pelo menos um destino.');
+  if (!targets.threads && !targets.bluesky && !targets.mastodon && !targets.site && !targets.tiktok && xText == null) throw new Error('Escolha pelo menos um destino.');
   if (!text && !media.length) throw new Error('Escreva algo ou anexe uma mídia.');
   if (targets.threads && graphemeLength(text) > 500) {
     throw new Error('Texto passa de 500 caracteres para o Threads.');
   }
+  if (targets.tiktok && !media.some((m) => m.kind === 'video')) throw new Error('O TikTok precisa de um vídeo.');
   if (xText != null && !xText && !media.length) throw new Error('Escreva o texto para o X.');
-  const thread = THREAD_MODES.has(input.thread) ? input.thread : 'none';
+  // Vídeo só para o TikTok (com ou sem X) nunca abre nem encerra cobertura.
+  const onlyTiktok = targets.tiktok && !targets.threads && !targets.bluesky && !targets.mastodon && !targets.site;
+  const thread = !onlyTiktok && THREAD_MODES.has(input.thread) ? input.thread : 'none';
   return {
     run_at: runAt,
     text,
@@ -93,9 +97,29 @@ async function sendToBuffer(env, v, exceptId = 0) {
   return buffer.schedulePost(env, { text, dueAt: v.run_at + idx * 60_000, media: withUrls(v.origin, v.media) });
 }
 
+/** Agenda o vídeo no TikTok (pelo Buffer) e guarda o id em targets. */
+async function sendToTiktok(env, v) {
+  if (!v.targets.tiktok) return null;
+  const text = buffer.tiktokCaption(applyMentions(v.text, 'tiktok', await getMentions(env)), splitTags(v.targets.tags));
+  const id = await buffer.scheduleTiktok(env, { text, dueAt: v.run_at, media: withUrls(v.origin, v.media) });
+  v.targets.tiktokId = id;
+  return id;
+}
+
+/** Tira do Buffer o que acabou de entrar, quando o resto do agendamento falhou. */
+async function undoing(env, id, fn) {
+  try { return await fn(); } catch (err) {
+    if (id) {
+      try { await buffer.deletePost(env, id); } catch { throw new Error(`${err.message} O vídeo ficou na fila do TikTok: apague no Buffer.`); }
+    }
+    throw err;
+  }
+}
+
 export async function create(env, input, origin) {
   const v = validate(input, origin);
-  const bufferId = await sendToBuffer(env, v);
+  const tiktokId = await sendToTiktok(env, v);
+  const bufferId = await undoing(env, tiktokId, () => sendToBuffer(env, v));
   const now = Date.now();
   const res = await env.DB.prepare(
     `INSERT INTO scheduled (run_at, text, media, targets, thread, title, lnb_id, origin, x_text, buffer_id, status, created_at, updated_at)
@@ -105,20 +129,37 @@ export async function create(env, input, origin) {
   return get(env, res.meta.last_row_id);
 }
 
+/**
+ * O vídeo antigo já saiu da fila e o novo não entrou: a lista precisa mostrar
+ * que o TikTok não vai mais, em vez de um id que não existe.
+ */
+async function undoTarget(env, cur, fn) {
+  try { return await fn(); } catch (err) {
+    if (!cur.targets.tiktokId) throw err;
+    const { tiktokId, ...targets } = { ...cur.targets, tiktok: false };
+    await env.DB.prepare("UPDATE scheduled SET targets = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+      .bind(JSON.stringify(targets), Date.now(), cur.id).run();
+    throw new Error(`${err.message} O TikTok saiu deste agendamento: marque de novo e salve.`);
+  }
+}
+
 /** Editar = trocar o conteúdo de um agendamento que ainda não saiu. */
 export async function update(env, id, input, origin) {
   const cur = await get(env, id);
   if (!cur) return null;
   if (cur.status !== 'pending') throw new Error('Esse post já saiu ou foi cancelado.');
   const v = validate(input, origin);
+  // TikTok: tira o vídeo antigo antes. Se o Buffer recusar, nada muda (evita vídeo repetido).
+  if (cur.targets.tiktokId) await buffer.deletePost(env, cur.targets.tiktokId);
+  const tiktokId = await undoTarget(env, cur, () => sendToTiktok(env, v));
   if (cur.buffer_id) await buffer.deletePost(env, cur.buffer_id).catch(() => {});
-  const bufferId = await sendToBuffer(env, v, id);
+  const bufferId = await undoTarget(env, cur, () => undoing(env, tiktokId, () => sendToBuffer(env, v, id)));
   const r = await env.DB.prepare(
     `UPDATE scheduled SET run_at = ?, text = ?, media = ?, targets = ?, thread = ?, title = ?, lnb_id = ?, origin = ?,
        x_text = ?, buffer_id = ?, updated_at = ? WHERE id = ? AND status = 'pending'`,
   ).bind(v.run_at, v.text, JSON.stringify(v.media), JSON.stringify(v.targets), v.thread, v.title, v.lnb_id, v.origin,
     v.x_text, bufferId, Date.now(), id).run();
-  if (!r.meta.changes) throw new Error('Esse post acabou de sair.');
+  if (!r.meta.changes) await undoing(env, tiktokId, () => { throw new Error('Esse post acabou de sair.'); });
   return get(env, id);
 }
 
@@ -132,6 +173,9 @@ export async function cancel(env, id) {
     let note = null;
     if (cur.buffer_id) {
       try { await buffer.deletePost(env, cur.buffer_id); } catch (err) { note = `Não consegui tirar do Buffer (${err.message}). Apague lá o post do X.`; }
+    }
+    if (cur.targets.tiktokId) {
+      try { await buffer.deletePost(env, cur.targets.tiktokId); } catch (err) { note = `${note ? `${note} ` : ''}Não consegui tirar o vídeo do TikTok (${err.message}). Apague no Buffer.`; }
     }
     return { ok: true, note };
   }
@@ -254,14 +298,15 @@ export async function publish(env, row) {
   }
   await Promise.all(jobs);
   if (row.buffer_id) result.x = 'buffer';
+  if (targets.tiktokId) result.tiktok = 'buffer';
 
   const ok = ['threads', 'bluesky', 'mastodon', 'site'].filter((k) => result[k]);
   const failed = ['threads', 'bluesky', 'mastodon', 'site'].filter((k) => result[`${k}Error`]);
   const status = failed.length ? (ok.length ? 'partial' : 'error') : 'sent';
   await env.DB.prepare('UPDATE scheduled SET status = ?, result = ?, updated_at = ? WHERE id = ?')
     .bind(status, JSON.stringify(result), Date.now(), row.id).run();
-  if (ok.length || row.buffer_id) {
-    await appendHistory(env, { text: `⏰ ${row.text || row.x_text}`.slice(0, 200), threads: result.threads || null, bluesky: result.bluesky || null, mastodon: result.mastodon || null, site: result.site || null, x: row.buffer_id ? true : null });
+  if (ok.length || row.buffer_id || targets.tiktokId) {
+    await appendHistory(env, { text: `⏰ ${row.text || row.x_text}`.slice(0, 200), threads: result.threads || null, bluesky: result.bluesky || null, mastodon: result.mastodon || null, site: result.site || null, x: row.buffer_id ? true : null, tiktok: targets.tiktokId ? true : null });
   }
   return { status, result };
 }

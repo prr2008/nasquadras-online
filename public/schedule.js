@@ -14,14 +14,15 @@ const fmtWhen = (ms) => new Date(ms).toLocaleString('pt-BR', { weekday: 'short',
 const MODE = { start: '🧵 abre a cobertura', reply: '↳ no fio', none: 'solto' };
 
 function targets() {
-  return { threads: $('#t-threads').checked, bluesky: $('#t-bluesky').checked, mastodon: NQ().mastodonOn(), site: $('#t-site').checked, tags: NQ().tagsValue() };
+  return { threads: $('#t-threads').checked, bluesky: $('#t-bluesky').checked, mastodon: NQ().mastodonOn(), site: $('#t-site').checked, tiktok: NQ().tiktokOn(), tags: NQ().tagsValue() };
 }
 
 function renderTargets() {
   const t = targets();
-  const names = [t.threads && 'Threads', t.bluesky && 'Bluesky', t.mastodon && 'Mastodon', t.site && 'Site', NQ().xOn() && 'X (Buffer)'].filter(Boolean);
+  const names = [t.threads && 'Threads', t.bluesky && 'Bluesky', t.mastodon && 'Mastodon', t.site && 'Site', NQ().xOn() && 'X (Buffer)', t.tiktok && 'TikTok (Buffer)'].filter(Boolean);
   $('#sched-targets').textContent = names.join(', ') || 'nenhum';
   $('#sched-x-note').hidden = !NQ().xOn();
+  $('#sched-tiktok-note').hidden = !t.tiktok;
 }
 
 function renderThreadNote() {
@@ -49,7 +50,7 @@ function openPanel(row = null) {
   if (!when) when = last && last.run_at > Date.now() + 60_000 ? last.run_at : Math.ceil((Date.now() + 30 * 60_000) / 300_000) * 300_000;
   $('#sched-at').value = toLocalInput(when);
   const hasStart = rows.pending.some((r) => r.thread === 'start' && r.id !== editingId);
-  $('#sched-thread').value = row?.thread || (hasStart ? 'reply' : 'start');
+  $('#sched-thread').value = row?.thread || (NQ().tiktokOn() ? 'none' : hasStart ? 'reply' : 'start');
   $('#sched-title').value = row?.title || defaultTitle();
   renderThreadNote();
   renderTargets();
@@ -87,7 +88,11 @@ $('#sched-open').addEventListener('click', () => {
 $('#sched-close').addEventListener('click', closePanel);
 $('#sched-thread').addEventListener('change', renderThreadNote);
 $('#sched-at').addEventListener('change', renderSeqNote);
-['#t-threads', '#t-bluesky', '#t-mastodon', '#t-site', '#t-x'].forEach((id) => $(id).addEventListener('change', () => { renderTargets(); renderSeqNote(); }));
+['#t-threads', '#t-bluesky', '#t-mastodon', '#t-site', '#t-x', '#t-tiktok'].forEach((id) => $(id).addEventListener('change', () => { renderTargets(); renderSeqNote(); }));
+// Vídeo para o TikTok é post solto, a menos que você escolha outra opção.
+$('#t-tiktok').addEventListener('change', () => {
+  if ($('#t-tiktok').checked && !$('#sched-panel').hidden && !editingId) { $('#sched-thread').value = 'none'; renderThreadNote(); }
+});
 async function save({ more = false } = {}) {
   const st = NQ().state;
   if (st.media.some((m) => m.status === 'uploading' || m.status === 'preparing')) return NQ().toast('Aguarde o envio das mídias terminar.');
@@ -97,6 +102,7 @@ async function save({ more = false } = {}) {
   const xOn = NQ().xOn();
   const xText = NQ().xText();
   if (xOn && NQ().xLength(xText) > NQ().X_MAX) return NQ().toast(`A versão para o X passa de ${NQ().X_MAX} caracteres.`);
+  if (NQ().tiktokProblem()) return NQ().toast(NQ().tiktokProblem());
   const payload = {
     runAt,
     text: NQ().bodyText(),
@@ -118,6 +124,7 @@ async function save({ more = false } = {}) {
     st.media = [];
     NQ().renderMedia();
     NQ().resetX();
+    NQ().resetTiktok();
     NQ().onTextChange();
     await refresh();
     if (more) {
@@ -128,7 +135,7 @@ async function save({ more = false } = {}) {
       $('#text').focus();
       NQ().toast(`${sameTime()}º post da sequência agendado para ${fmtWhen(saved.run_at)}. Escreva o próximo.`, 5000);
     } else {
-      NQ().toast(`Agendado para ${fmtWhen(saved.run_at)}.${saved.buffer_id ? ' O X foi para a fila do Buffer.' : ''}`, 5000);
+      NQ().toast(`Agendado para ${fmtWhen(saved.run_at)}.${saved.buffer_id ? ' O X foi para a fila do Buffer.' : ''}${saved.targets?.tiktokId ? ' O vídeo está na fila do TikTok.' : ''}`, 5000);
     }
   } catch (err) {
     NQ().toast(err.message, 6000);
@@ -144,7 +151,7 @@ $('#sched-more').addEventListener('click', () => save({ more: true }));
 
 function dests(r) {
   const t = r.targets || {};
-  return [t.threads && 'Threads', t.bluesky && 'Bluesky', t.mastodon && 'Mastodon', t.site && 'Site', r.x_text != null && 'X'].filter(Boolean).join(' · ');
+  return [t.threads && 'Threads', t.bluesky && 'Bluesky', t.mastodon && 'Mastodon', t.site && 'Site', r.x_text != null && 'X', t.tiktok && 'TikTok'].filter(Boolean).join(' · ');
 }
 
 function resultLinks(r) {
@@ -156,6 +163,7 @@ function resultLinks(r) {
   if (x.mastodon) parts.push(`<a href="${esc(x.mastodon)}" target="_blank" rel="noopener">Mastodon ↗</a>`);
   if (x.site) parts.push(`<a href="${esc(x.site)}" target="_blank" rel="noopener">Site ↗</a>`);
   if (r.buffer_id) parts.push('X pelo Buffer');
+  if (r.targets?.tiktokId) parts.push('TikTok pelo Buffer');
   const errs = ['threads', 'bluesky', 'mastodon', 'site'].filter((k) => x[`${k}Error`]).map((k) => `${k}: ${x[`${k}Error`]}`);
   if (x.error) errs.push(x.error);
   return parts.join(' · ') + (errs.length ? `<span class="sched-err">Falhou — ${esc(errs.join('; '))}</span>` : '');
@@ -197,7 +205,7 @@ async function refresh() {
   const hadDue = rows.pending.some((r) => r.run_at <= Date.now());
   rows = { pending: data.pending, done: data.done };
   bufferOn = data.buffer;
-  if (!bufferChecked) { NQ().state.buffer = bufferOn; NQ().renderX(); }
+  if (!bufferChecked) { NQ().state.buffer = bufferOn; NQ().state.tiktok = Boolean(data.tiktok); NQ().renderX(); NQ().renderTiktok(); }
   render();
   // Algo saiu desde a última olhada: atualiza o fio e o histórico.
   if (hadDue || data.done.some((r) => r.updated_at > lastPendingDue)) {
@@ -216,7 +224,7 @@ $('#sched-list').addEventListener('click', async (e) => {
   try {
     if (act === 'cancel') {
       const pending = row?.status === 'pending';
-      if (pending && !confirm(`Cancelar o post de ${fmtWhen(row.run_at)}?${row.buffer_id ? ' Ele também sai da fila do Buffer.' : ''}`)) return;
+      if (pending && !confirm(`Cancelar o post de ${fmtWhen(row.run_at)}?${row.buffer_id || row.targets?.tiktokId ? ' Ele também sai da fila do Buffer.' : ''}`)) return;
       const r = await NQ().api(`/api/schedule/${id}`, undefined, 'DELETE');
       if (r.note) NQ().toast(r.note, 7000); else if (pending) NQ().toast('Agendamento cancelado.');
     } else if (act === 'now') {
@@ -224,7 +232,8 @@ $('#sched-list').addEventListener('click', async (e) => {
       btn.disabled = true;
       NQ().toast('Publicando…');
       const r = await NQ().api(`/api/schedule/${id}/now`, {});
-      const xNote = row?.buffer_id ? ' O X continua no horário marcado no Buffer.' : '';
+      const viaBuffer = [row?.buffer_id && 'X', row?.targets?.tiktokId && 'TikTok'].filter(Boolean).join(' e ');
+      const xNote = viaBuffer ? ` No Buffer, segue no horário marcado: ${viaBuffer}.` : '';
       NQ().toast(r.status === 'sent' ? `Publicado!${xNote}` : `Publicado com falhas: veja na lista.${xNote}`, 6000);
     } else if (act === 'edit') {
       const st = NQ().state;
@@ -248,6 +257,7 @@ $('#sched-list').addEventListener('click', async (e) => {
       $('#t-site').checked = !!row.targets.site;
       if (!$('#t-mastodon').disabled) $('#t-mastodon').checked = !!row.targets.mastodon;
       $('#t-x').checked = row.x_text != null;
+      if (!$('#t-tiktok').disabled) $('#t-tiktok').checked = !!row.targets.tiktok;
       NQ().renderMedia(); NQ().onTextChange();
       // Versão do X diferente do texto do post: abre a caixa com ela.
       if (row.x_text != null && row.x_text !== row.text) { $('#x-text').value = row.x_text; $('#x-text').dispatchEvent(new Event('input')); }
@@ -268,9 +278,12 @@ async function checkBuffer() {
   bufferChecked = true;
   const r = await NQ().api('/api/buffer/check');
   NQ().state.buffer = r.ok;
+  NQ().state.tiktok = Boolean(r.tiktok?.ok);
+  NQ().renderTiktok();
   NQ().renderX();
   NQ().renderWarnings();
   if (!r.ok) NQ().toast(`Buffer: ${r.error}`, 7000);
+  else if (r.tiktok?.error) NQ().toast(`TikTok: ${r.tiktok.error}`, 7000);
 }
 
 window.addEventListener('nq:ready', () => {

@@ -28,7 +28,7 @@ import * as alexa from './alexa.js';
 import { imageSize } from './imagesize.js';
 import * as tags from './tags.js';
 import * as views from './views.js';
-import { applyMentions, compose, getMentions, saveMentions } from './compose.js';
+import { applyMentions, compose, getMentions, saveMentions, splitTags } from './compose.js';
 
 const MAX_UPLOAD = 100 * 1024 * 1024; // limite de corpo de requisição dos Workers
 const MEDIA_TTL_MS = 24 * 3600 * 1000;
@@ -316,6 +316,7 @@ async function handleApi(request, env, url) {
           mastodon: typeof entry.mastodon === 'string' ? entry.mastodon : null,
           site: typeof entry.site === 'string' && entry.site.startsWith(origin) ? entry.site : null,
           x: typeof entry.x === 'string' && /^https:\/\/x\.com\//.test(entry.x) ? entry.x : entry.x ? true : null,
+          tiktok: entry.tiktok ? true : null,
         }),
       });
     }
@@ -404,7 +405,7 @@ async function handleApi(request, env, url) {
 
     // ---------- Agendamento ----------
     case 'GET /api/schedule':
-      return json({ ...(await schedule.list(env)), buffer: buffer.configured(env) });
+      return json({ ...(await schedule.list(env)), buffer: buffer.configured(env), tiktok: buffer.tiktokConfigured(env) });
 
     case 'POST /api/buffer/post': {
       const { text = '', media } = await body(request);
@@ -412,6 +413,13 @@ async function handleApi(request, env, url) {
       if (!text.trim() && !items.length) return fail('Escreva um texto ou anexe uma mídia.');
       const xText = applyMentions(text.trim(), 'x', await getMentions(env));
       return json({ id: await buffer.postNow(env, { text: xText, media: items }) });
+    }
+
+    case 'POST /api/tiktok/post': {
+      const { text = '', tags: fixed = '', media } = await body(request);
+      const items = normalizeMedia(origin.replace(/^http:\/\/(?!localhost|127\.)/, 'https://'), media);
+      const caption = buffer.tiktokCaption(applyMentions(text.trim(), 'tiktok', await getMentions(env)), splitTags(fixed));
+      return json({ id: await buffer.tiktokNow(env, { text: caption, media: items }) });
     }
 
     // ---------- Menções por rede ----------
@@ -424,7 +432,7 @@ async function handleApi(request, env, url) {
     }
 
     case 'GET /api/buffer/check':
-      return json(await buffer.check(env));
+      return json({ ...(await buffer.check(env)), tiktok: await buffer.checkTiktok(env) });
 
     // ---------- X direto (fio da cobertura) ----------
     case 'GET /api/x/check':
@@ -684,7 +692,7 @@ const isSiteHost = (url) => SITE_HOSTS.has(url.hostname);
 const homeOf = (url) => (isSiteHost(url) ? '/' : '/inicio');
 
 /** Páginas do site público que também abrem pelo endereço do app. */
-const SITE_PATHS = /^\/(c|inicio|blog|coluna|zona-de-conforto|podcast|sobre|apoie|conversar|privacidade|termos|resultados|marcadores|marcador)(\/|$)/;
+const SITE_PATHS = /^\/(c|inicio|blog|coluna|zona-de-conforto|podcast|sobre|apoie|conversar|privacidade|termos|resultados|marcadores|marcador|tiktok)(\/|$)/;
 
 /**
  * Páginas abertas pelo endereço do app (o autor conferindo o site) não entram
@@ -804,6 +812,13 @@ async function handleMainSite(request, env, url) {
     if (p === '/briefing.txt') return new Response(b.text, { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...cache } });
     if (p === '/briefing.json') return json(briefing.flashBriefing(b, origin), 200, cache);
     return html(pages.resultsPage({ b, origin, home }));
+  }
+
+  // Página de chegada de quem vem do TikTok (link da bio e dos vídeos).
+  if (p === '/tiktok') {
+    const [games, articles, cols, pods] = await Promise.all([site.listGames(env, 4), blog.listPublished(env, { limit: 1 }), coluna.list(env, 3), podcast.list(env, { limit: 1 }).catch(() => [])]);
+    const live = games.find((g) => g.status === 'live' && g.period !== 'FINAL');
+    return html(pages.tiktokPage({ live: live ? await withLiveScore(live) : null, game: games.find((g) => g !== live) || null, article: articles[0] || null, columns: cols, podcast: pods[0] || null, origin, home }));
   }
 
   if (p === '/conversar') return html(pages.talkPage({ origin, home }));
